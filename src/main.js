@@ -339,6 +339,20 @@ const updateDiwaliSeason = (date = new Date()) => {
     });
 };
 
+// US Thanksgiving is the fourth Thursday of November; include the following Monday.
+const isThanksgivingSeason = (date = new Date()) => {
+    const first = new Date(date.getFullYear(), 10, 1);
+    const thanksgiving = 1 + (4 - first.getDay() + 7) % 7 + 21;
+    return date >= new Date(date.getFullYear(), 10, thanksgiving)
+        && date < new Date(date.getFullYear(), 10, thanksgiving + 5);
+};
+
+const updateThanksgivingSeason = (date = new Date()) => {
+    document.querySelectorAll(".thanksgiving-season").forEach((element) => {
+        element.classList.toggle("d-none", !isThanksgivingSeason(date));
+    });
+};
+
 const getPartnerDevice = (device) => {
     let partner = config.devices.find(({ id }) => id !== device);
     return partner ? partner.id : undefined;
@@ -352,6 +366,16 @@ const sendDiyasToPartner = (device) => {
     let partner = getPartnerDevice(device);
     if (partner)
         lightDiyas(partner);
+};
+
+const celebrateThanksgiving = (device) => {
+    pressButton(device, "thanksgiving");
+};
+
+const sendThanksgivingToPartner = (device) => {
+    const partner = getPartnerDevice(device);
+    if (partner)
+        celebrateThanksgiving(partner);
 };
 
 const clearRemotePixels = (device) => {
@@ -453,6 +477,8 @@ window.onload = (event) => {
     })
     updateDiwaliSeason();
     setInterval(updateDiwaliSeason, 60 * 1000);
+    updateThanksgivingSeason();
+    setInterval(updateThanksgivingSeason, 60 * 1000);
 };
 
 window.addEventListener("pagehide", () => {

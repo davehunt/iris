@@ -32,7 +32,7 @@ to apply directly to the device without changing the editor.
 Preview status is announced to screen readers without adding text beneath rows.
 
 Each device's presets list also includes **Rainbow**, **Valentine's**,
-**Christmas**, **Diwali**, and **Firefox**, even before the device connects. **Preview**
+**Christmas**, **Diwali**, **Firefox**, and **Thanksgiving**, even before the device connects. **Preview**
 animates that row's eight LEDs in the browser only; it does not publish any
 commands, change the live device display, or overwrite custom pixels. All LED
 simulators (live devices, static preset swatches, and animated previews) use the
@@ -50,8 +50,8 @@ not a calibrated
 reproduction of physical LEDs. Original RGB and brightness values are retained
 for editing and sending, without applying brightness twice. Rainbow runs for
 30 seconds, Valentine's and Christmas for 10 seconds, Diwali for 60 seconds,
-and Firefox for 30 seconds,
-matching the device effects. Diwali finishes on steady lamps; the other previews clear.
+and Firefox and Thanksgiving for 30 seconds,
+matching the device effects. Diwali and Thanksgiving finish on steady lights; the other previews clear.
 
 Press **Stop preview** to end it early. Starting another preview in that device
 card, refreshing its presets, loading static pixels, or applying/sending pixels
@@ -61,6 +61,16 @@ it on the other device. Both use the existing `pressButton` command. Static and
 saved presets retain their existing load/send/edit behavior and wire/storage
 format. The browser-only catalogue lives in [`src/effects.js`](src/effects.js);
 keep its frames and timing aligned with the device effects when changing them.
+
+## Thanksgiving harvest
+
+The **🍂 Thanksgiving** special preset sweeps warm red, orange, gold and
+russet leaves across the LEDs for 30 seconds, then settles into a steady
+harvest palette. It is available year-round in the presets list, with a matching
+browser-only preview and interruptible device playback. From US Thanksgiving
+(the fourth Thursday in November) through the following Monday inclusive, a
+shortcut appears on each device card based on the browser's local date.
+The shortcut does not start the effect automatically.
 
 ## Firefox orbit
 
