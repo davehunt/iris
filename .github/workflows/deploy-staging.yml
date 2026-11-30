@@ -1,0 +1,56 @@
+name: Deploy staging preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      real_config:
+        description: Use the real IRIS_WEB_CONFIG (talks to real devices). Default is mock mode.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build site
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Generate config.js
+        if: ${{ inputs.real_config }}
+        env:
+          IRIS_WEB_CONFIG: ${{ secrets.IRIS_WEB_CONFIG }}
+        run: printf '%s\n' "$IRIS_WEB_CONFIG" > web/dist/config.js
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Upload to staging/ with rsync
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          rsync -rltvz --delete --rsync-path="mkdir -p $DEPLOY_PATH/staging && rsync" \
+            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes" \
+            web/dist/ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/staging/"
