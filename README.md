@@ -181,10 +181,10 @@ reads `config.ini`, writes `iris.log`, and stores custom presets in
 
 ## Web deployment
 
-Publish the contents of `src/` as static files, including the generated
-`src/config.js`.
+Build the site in `web/` (`npm ci && npm run build`) and publish `web/dist/` as
+static files, including the generated `config.js`.
 
-Pushes to the `release` branch that change `src/` deploy automatically to a web
+Pushes to the `release` branch that change `web/` or `src/effects.js` deploy automatically to a web
 host over SSH (rsync) through [`deploy-web.yml`](.github/workflows/deploy-web.yml).
 One-time setup:
 
@@ -203,8 +203,7 @@ The deployed page serves these keys publicly unless access is restricted. The
 sync deletes stale files but preserves server-side `.htaccess` and `.htpasswd`.
 The workflow can also be run manually from the Actions tab.
 
-The page loads Bootstrap, Bootstrap Icons, and the PubNub JavaScript SDK from
-CDNs, so browser access requires those network requests to succeed.
+The built site bundles all of its dependencies, so it needs no CDN requests.
 
 ## Clean rebuild
 
