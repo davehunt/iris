@@ -1,0 +1,111 @@
+import { useState } from "preact/hooks";
+import { Icon } from "../components/Icon.jsx";
+import { Leds } from "../components/Leds.jsx";
+import {
+  clearWireLog, connection, deviceList, devices, mock, ping, powerOff, pressButton, refresh, requestLogs, toast, wireLog,
+} from "../store.js";
+
+const time = (at) => new Date(at).toLocaleTimeString([], { hour12: false });
+const ago = (at) => {
+  if (!at) return "never";
+  const s = Math.round((Date.now() - at) / 1000);
+  return s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`;
+};
+const summary = (message) => {
+  const text = JSON.stringify(message, (key, value) => (
+    (key === "pixels" || key === "logs") && Array.isArray(value) ? `[${value.length}]` : value));
+  return text.length > 140 ? `${text.slice(0, 140)}…` : text;
+};
+
+const report = () => ({
+  generatedAt: new Date().toISOString(),
+  mode: mock ? "mock" : "pubnub",
+  connection: connection.value,
+  userAgent: navigator.userAgent,
+  devices: Object.fromEntries(deviceList.map(({ id, name }) => {
+    const { online, lastSeen, rtt, info, deviceLogs } = devices.value[id];
+    return [id, { name, online, lastSeen, rtt, info, deviceLogs }];
+  })),
+  wireLog: wireLog.value,
+});
+
+export const Diagnostics = () => {
+  const [filter, setFilter] = useState("all");
+  const entries = wireLog.value.filter((e) => filter === "all" || e.device === filter).slice().reverse();
+  const copy = async () => {
+    await navigator.clipboard.writeText(JSON.stringify(report(), null, 2));
+    toast("Copied diagnostics", "success");
+  };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report(), null, 2)], { type: "application/json" }));
+    Object.assign(document.createElement("a"), { href: url, download: "iris-diagnostics.json" }).click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <main class="diagnostics">
+      <div class="page-head">
+        <a class="icon-btn" href="#/" aria-label="Back"><Icon name="arrowLeft" /></a>
+        <h1>Diagnostics</h1>
+      </div>
+      <p class="muted">
+        Connection: <strong>{connection.value}</strong> · Mode: <strong>{mock ? "demo (simulated devices)" : "PubNub"}</strong>
+      </p>
+
+      <div class="cards">
+        {deviceList.map(({ id, name }) => {
+          const d = devices.value[id];
+          return (
+            <section key={id} class="card">
+              <h2>{name} <small class="muted">{id}</small></h2>
+              <div class="led-state"><Leds pixels={d.pixels} size="md" /></div>
+              <dl>
+                <dt>Status</dt><dd>{d.online === undefined ? "unknown" : d.online ? "online" : "no response"}</dd>
+                <dt>Last heard</dt><dd>{ago(d.lastSeen)}</dd>
+                <dt>Round trip</dt><dd>{d.rtt ? `${d.rtt} ms` : "–"}</dd>
+                <dt>Uptime</dt><dd>{d.info?.uptime != null ? `${d.info.uptime}s` : "–"}</dd>
+              </dl>
+              <div class="actions">
+                <button class="btn small" onClick={() => ping(id)}>Ping</button>
+                <button class="btn small" onClick={() => refresh(id)}>Reload presets</button>
+                <button class="btn small" onClick={() => requestLogs(id)}>Device log</button>
+              </div>
+              <div class="actions buttons" role="group" aria-label={`${name} buttons`}>
+                {["A", "B", "C", "D", "E"].map((b) => (
+                  <button key={b} class="btn small" title={`Press button ${b}`}
+                    aria-label={`Press ${b} on ${name}`} onClick={() => (b === "E" ? powerOff(id) : pressButton(id, b))}>{b}</button>
+                ))}
+              </div>
+              {d.deviceLogs && <pre class="log" aria-label={`${name} device log`}>{d.deviceLogs.join("\n") || "(empty)"}</pre>}
+            </section>
+          );
+        })}
+      </div>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Messages</h2>
+          <span class="actions">
+            <select aria-label="Filter" value={filter} onChange={(e) => setFilter(e.currentTarget.value)}>
+              <option value="all">All</option>
+              {deviceList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            <button class="btn small" onClick={copy}><Icon name="copy" size={14} /> Copy</button>
+            <button class="btn small" onClick={download}><Icon name="download" size={14} /> Download</button>
+            <button class="btn small" onClick={clearWireLog}>Clear</button>
+          </span>
+        </div>
+        <ol class="wire">
+          {entries.length === 0 && <li class="muted">Nothing yet.</li>}
+          {entries.map((e, i) => (
+            <li key={i} class={e.direction}>
+              <time>{time(e.at)}</time>
+              <b>{e.direction === "out" ? "→" : e.direction === "in" ? "←" : "!"}</b>
+              <span class="who">{e.device}</span>
+              <code>{summary(e.message)}</code>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
+  );
+};

@@ -67,33 +67,3 @@ process.stdout.write(JSON.stringify(vm.runInContext("times.map(thanksgivingFrame
         )
         self.assertEqual(json.loads(result.stdout), [effect.frame(t) for t in times])
 
-
-@unittest.skipUnless(shutil.which("node"), "Node.js is required for web tests")
-class ThanksgivingWebTests(unittest.TestCase):
-    run_web = test_diwali.DiwaliWebTests.run_web
-
-    def test_thanksgiving_dates_and_shortcut(self):
-        for year, day in [(2025, 27), (2026, 26), (2030, 28), (2033, 24)]:
-            for offset, hour, expected in [(-1, 23, False), (0, 0, True),
-                                           (4, 23, True), (5, 0, False)]:
-                with self.subTest(year=year, offset=offset):
-                    self.assertIs(
-                        self.run_web(f"isThanksgivingSeason(new Date({year}, 10, {day + offset}, {hour}, 59))"),
-                        expected,
-                    )
-        self.assertEqual(self.run_web(
-            "updateThanksgivingSeason(new Date(2026, 10, 30));"
-            "const shown = !elements[0].classList.hidden;"
-            "updateThanksgivingSeason(new Date(2026, 11, 1));"
-            "[shown, !elements[0].classList.hidden]"
-        ), [True, False])
-
-    def test_shortcut_dispatches_to_chosen_device_and_partner(self):
-        self.assertEqual(self.run_web(
-            "celebrateThanksgiving('loki'); sendThanksgivingToPartner('loki'); published"
-        ), [
-            {"channel": channel, "message": {
-                "command": "pressButton", "button": "thanksgiving", "from": "web",
-            }}
-            for channel in ("loki_control", "yuzu_control")
-        ])

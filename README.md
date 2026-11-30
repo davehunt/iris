@@ -14,10 +14,32 @@ It:
 - subscribes to a `<device>_control` PubNub channel;
 - handles remote pixel updates, preset management, and button/effect commands.
 
-The browser UI in [`src/index.html`](src/index.html) and
-[`src/main.js`](src/main.js) subscribes to both status channels and publishes
-control messages to either device. The UI is static and has no application
-server.
+The browser UI in [`web/`](web/) (Vite + Preact) subscribes to both status
+channels and publishes control messages to either device. It shows both devices
+(yours and your partner's) with one selected as the send target, lets you
+create emoji presets with a name and description on a separate page, and has a
+Diagnostics page with live device logs. Tap the logo five times to unlock the
+secret menu with every seasonal preset. The built site is static and has no
+application server.
+
+### Web development and previews
+
+```sh
+cd web
+npm install
+npm run dev        # open http://localhost:5173/?mock for simulated devices
+npm test           # unit tests
+npm run test:e2e   # Playwright against a mock-mode production build
+```
+
+Without a real `config.js` (or with `?mock`) the site runs against simulated
+devices, so you can preview and test changes without touching real hardware.
+Pull requests upload a mock-mode build as the `web-preview` artifact.
+For a hosted preview, run the **Deploy staging preview** workflow (Actions tab,
+choose your branch). It publishes to `<site>/staging/` in mock mode, or against
+real devices if you tick `real_config`; live deploys leave `staging/` alone.
+To preview against real devices locally, copy `web/public/config.example.js` to
+`web/public/config.js` and fill it in.
 
 ## Special presets and browser previews
 
@@ -103,8 +125,8 @@ The celebration is available year-round from the 🪔 button in each device
 card's header. From 6 to 11 November 2026 inclusive, by the browser's local
 date, each device also shows a prominent **Light the diyas** card with a
 **Send to partner** option that starts the celebration on the other device.
-These dates apply to 2026 only; update `DIWALI_SEASON` in
-[`src/main.js`](src/main.js) for future years. The date only controls the
+These dates apply to 2026 only; update `LAKSHMI_PUJA` in
+[`web/src/seasons.js`](web/src/seasons.js) for future years. The date only controls the
 shortcut: nothing starts automatically and an active effect is never replaced.
 
 Both actions publish `{"command": "pressButton", "button": "diwali"}` to the
@@ -122,7 +144,7 @@ Runtime configuration is deliberately untracked:
 
 - Copy [`_config.ini`](_config.ini) to `config.ini` on each Pi and set the
   device names and PubNub keys.
-- Copy [`src/_config.js`](src/_config.js) to `src/config.js` for the web page
+- Copy [`web/public/config.example.js`](web/public/config.example.js) to `web/public/config.js` for the web page
   and set the matching device IDs and browser PubNub keys.
 
 The device names are also the PubNub user IDs and form the channel names. For
@@ -174,8 +196,8 @@ One-time setup:
    - `DEPLOY_KNOWN_HOSTS`: output of `ssh-keyscan <host>`.
    - `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`: the SSH host, user, and the
      site's web root directory.
-   - `IRIS_WEB_CONFIG`: the full contents of your `src/config.js` (see
-     `src/_config.js`).
+   - `IRIS_WEB_CONFIG`: the full contents of your `config.js` (see
+     `web/public/config.example.js`).
 
 The deployed page serves these keys publicly unless access is restricted. The
 sync deletes stale files but preserves server-side `.htaccess` and `.htpasswd`.
@@ -330,11 +352,11 @@ Use this scoped check to validate Iris dependencies in the
 `--system-site-packages` environment. Run the driver imports, offline tests
 and hardware/PubNub checks as well.
 
-For the web UI, copy `src/_config.js` to `src/config.js` and set both device
-IDs, names, and the browser PubNub keys before publishing `src/`:
+For the web UI, copy `web/public/config.example.js` to `web/public/config.js`
+and set both device IDs, names, and the browser PubNub keys:
 
 ```sh
-cp src/_config.js src/config.js
+cp web/public/config.example.js web/public/config.js
 ```
 
 ### 6. Install the service

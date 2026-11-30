@@ -71,6 +71,12 @@ class CompatibilityTests(unittest.TestCase):
                     self.assertEqual(
                         publish.call_args.args[0], app["my_publish_callback"]
                     )
+                    callback.message(
+                        pubnub, SimpleNamespace(message={"command": "getLogs"})
+                    )
+                    self.assertEqual(publish.call_count, 4)
+                    logs = publish.call_args.args[0]
+                    self.assertTrue(callable(logs))
                 finally:
                     pubnub.stop()
 

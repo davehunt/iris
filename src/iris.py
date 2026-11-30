@@ -1,3 +1,4 @@
+import collections
 import colorsys
 import configparser
 from itertools import cycle
@@ -18,10 +19,28 @@ from pubnub.pubnub import PubNub
 config = configparser.ConfigParser()
 config.read("config.ini")
 
+LOG_FORMAT = "%(asctime)s:%(levelname)s:%(message)s"
+
+
+class RecentLogHandler(logging.Handler):
+    """Keeps the latest log lines so the web diagnostics page can fetch them."""
+
+    def __init__(self, capacity=200):
+        super().__init__()
+        self.lines = collections.deque(maxlen=capacity)
+
+    def emit(self, record):
+        self.lines.append(self.format(record))
+
+
+recent_logs = RecentLogHandler()
+recent_logs.setFormatter(logging.Formatter(LOG_FORMAT))
+started_at = time.time()
+
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s:%(levelname)s:%(message)s",
-    handlers=[logging.FileHandler("iris.log"), logging.StreamHandler()],
+    format=LOG_FORMAT,
+    handlers=[logging.FileHandler("iris.log"), logging.StreamHandler(), recent_logs],
 )
 
 buttonshim.set_pixel(0, 0, 0)
@@ -100,14 +119,23 @@ class PresetsManager:
     def presets(self):
         return self.defaults + self.custom
 
-    def add(self, name, pixels):
+    def add(self, name, pixels, description=None):
         # TODO catch exception when preset name is not unique
-        self.custom.append({"name": name, "pixels": pixels})
+        preset = {"name": name, "pixels": pixels}
+        if description:
+            preset["description"] = description
+        self.custom.append(preset)
         self.save()
 
-    def rename(self, from_name, to_name):
+    def rename(self, from_name, to_name, description=None):
         for p in self.custom:
-            p.update(("name", to_name) for k, v in p.items() if v == from_name)
+            if p.get("name") == from_name:
+                p["name"] = to_name
+                if description is not None:
+                    if description:
+                        p["description"] = description
+                    else:
+                        p.pop("description", None)
         self.save()
 
     def remove(self, name):
@@ -134,8 +162,7 @@ def handle_button_press(button, pressed):
 
 @buttonshim.on_release(buttonshim.BUTTON_E)
 def handle_button_release(button, pressed):
-    if not button_was_held:
-        clear()
+    release_button(buttonshim.NAMES[button])
 
 
 @buttonshim.on_hold(buttonshim.BUTTON_E, hold_time=2)
@@ -143,6 +170,11 @@ def handle_button_hold(button):
     global button_was_held
     button_was_held = True
     connect()
+
+
+def release_button(button):
+    if button == buttonshim.NAMES[buttonshim.BUTTON_E] and not button_was_held:
+        clear()
 
 
 def press_button(button):
@@ -566,6 +598,15 @@ def send_presets():
     publish_message({"presets": pm.presets})
 
 
+def send_logs():
+    publish_message(
+        {
+            "logs": list(recent_logs.lines)[-100:],
+            "info": {"uptime": round(time.time() - started_at)},
+        }
+    )
+
+
 def send_pixels(channel=None):
     pixels = [blinkt.get_pixel(i) for i in range(blinkt.NUM_PIXELS)]
     publish_message({"command": "setPixels", "pixels": pixels}, channel)
@@ -630,14 +671,26 @@ class MySubscribeCallback(SubscribeCallback):
         elif command == "getPixels":
             send_pixels()
         elif command == "pressButton":
+            # Remote presses emulate a full press and release.
             press_button(message.message["button"])
+            release_button(message.message["button"])
         elif command == "getPresets":
             send_presets()
+        elif command == "getLogs":
+            send_logs()
         elif command == "savePreset":
-            pm.add(message.message["name"], message.message["pixels"])
+            pm.add(
+                message.message["name"],
+                message.message["pixels"],
+                message.message.get("description"),
+            )
             send_presets()
         elif command == "renamePreset":
-            pm.rename(message.message["fromName"], message.message["toName"])
+            pm.rename(
+                message.message["fromName"],
+                message.message["toName"],
+                message.message.get("description"),
+            )
             send_presets()
         elif command == "deletePreset":
             pm.remove(message.message["name"])
