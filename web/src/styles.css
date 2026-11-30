@@ -19,7 +19,7 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.45; }
+body { margin: 0; padding-top: env(safe-area-inset-top); background: var(--bg); color: var(--text); line-height: 1.45; }
 h1, h2 { margin: 0; line-height: 1.2; }
 h1 { font-size: 1.4rem; }
 h2 { font-size: 1.05rem; }
@@ -34,6 +34,7 @@ button { cursor: pointer; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .icon { flex: none; }
 
+@media (display-mode: standalone) { body { padding-top: calc(env(safe-area-inset-top) + 20px); } }
 .app-header { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto; padding: 14px 16px; }
 .logo { display: flex; align-items: center; gap: 10px; border: 0; background: none; font-size: 1.3rem; font-weight: 700; padding: 4px; border-radius: 10px; user-select: none; }
 .logo-mark { flex: none; }
