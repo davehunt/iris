@@ -162,6 +162,25 @@ reads `config.ini`, writes `iris.log`, and stores custom presets in
 Publish the contents of `src/` as static files, including the generated
 `src/config.js`.
 
+Pushes to the `release` branch that change `src/` deploy automatically to a web
+host over SSH (rsync) through [`deploy-web.yml`](.github/workflows/deploy-web.yml).
+One-time setup:
+
+1. Create the site/subdomain on the host and enable SSH for its user.
+2. Generate a dedicated key pair (`ssh-keygen -t ed25519 -f deploy_key`) and add
+   the public key to the host user's `~/.ssh/authorized_keys`.
+3. Add these repository Actions secrets:
+   - `DEPLOY_SSH_KEY`: the private key.
+   - `DEPLOY_KNOWN_HOSTS`: output of `ssh-keyscan <host>`.
+   - `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`: the SSH host, user, and the
+     site's web root directory.
+   - `IRIS_WEB_CONFIG`: the full contents of your `src/config.js` (see
+     `src/_config.js`).
+
+The deployed page serves these keys publicly unless access is restricted. The
+sync deletes stale files but preserves server-side `.htaccess` and `.htpasswd`.
+The workflow can also be run manually from the Actions tab.
+
 The page loads Bootstrap, Bootstrap Icons, and the PubNub JavaScript SDK from
 CDNs, so browser access requires those network requests to succeed.
 
