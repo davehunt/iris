@@ -113,6 +113,23 @@ const firefoxFrame = (t) => {
     });
 };
 
+const thanksgivingFrame = (t) => {
+    const colours = [
+        [190, 38, 12, 0.16], [240, 85, 12, 0.19],
+        [255, 170, 35, 0.22], [165, 72, 12, 0.15],
+    ];
+    const fade = clamp(t / 2);
+    const movement = clamp((30 - t) / 3);
+    const modulo = n => ((n % colours.length) + colours.length) % colours.length;
+    return Array.from({ length: 8 }, (_, i) => {
+        const phase = i / 2 - t * 0.35;
+        const index = Math.floor(phase);
+        const colour = mix(colours[modulo(index)], colours[modulo(index + 1)], phase - index);
+        const pixel = mix(colours[i % colours.length], colour, movement);
+        return [...pixel.slice(0, 3).map(roundChannel), Math.round(pixel[3] * fade * 1000) / 1000];
+    });
+};
+
 const SPECIAL_PRESETS = [
     { id: "rainbow", emoji: "🌈", name: "Rainbow", duration: 30,
         create: (epoch = 0) => (t) => rainbowFrame(epoch + t) },
@@ -128,4 +145,6 @@ const SPECIAL_PRESETS = [
         } },
     { id: "firefox", emoji: "🦊", name: "Firefox", duration: 30,
         create: () => firefoxFrame },
+    { id: "thanksgiving", emoji: "🍂", name: "Thanksgiving", duration: 30, staysLit: true,
+        create: () => thanksgivingFrame },
 ];

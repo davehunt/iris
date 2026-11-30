@@ -172,6 +172,8 @@ def press_button(button):
         start_effect(run_diwali)
     elif button == "firefox":
         start_effect(run_firefox)
+    elif button == "thanksgiving":
+        start_effect(run_thanksgiving)
 
 
 effect_lock = threading.RLock()
@@ -377,6 +379,37 @@ FIREFOX_FRAME_DELAY = 0.05
 FIREFOX_PUBLISH_INTERVAL = 0.5
 
 
+class ThanksgivingHarvest:
+    """A slow sweep of autumn leaves over a warm harvest glow."""
+
+    duration = 30.0
+    colours = [
+        [190, 38, 12, 0.16], [240, 85, 12, 0.19],
+        [255, 170, 35, 0.22], [165, 72, 12, 0.15],
+    ]
+
+    def frame(self, t):
+        fade = _clamp(t / 2)
+        movement = _clamp((self.duration - t) / 3)
+        pixels = []
+        for i in range(8):
+            phase = i / 2 - t * 0.35
+            index = math.floor(phase)
+            colour = _mix(self.colours[index % 4], self.colours[(index + 1) % 4],
+                          phase - index)
+            pixel = _mix(self.colours[i % 4], colour, movement)
+            pixels.append([round(c) for c in pixel[:3]]
+                          + [math.floor(pixel[3] * fade * 1000 + 0.5) / 1000])
+        return pixels
+
+    def resting_frame(self):
+        return self.frame(self.duration)
+
+
+THANKSGIVING_FRAME_DELAY = 0.05
+THANKSGIVING_PUBLISH_INTERVAL = 0.5
+
+
 def run_animation(stop_event, celebration, frame_delay, publish_interval):
     start = effect_clock()
     last_publish = None
@@ -407,6 +440,13 @@ def run_firefox(stop_event, orbit=None):
     run_animation(
         stop_event, orbit or FirefoxOrbit(),
         FIREFOX_FRAME_DELAY, FIREFOX_PUBLISH_INTERVAL,
+    )
+
+
+def run_thanksgiving(stop_event, harvest=None):
+    run_animation(
+        stop_event, harvest or ThanksgivingHarvest(),
+        THANKSGIVING_FRAME_DELAY, THANKSGIVING_PUBLISH_INTERVAL,
     )
 
 

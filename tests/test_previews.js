@@ -92,13 +92,13 @@ test("special list is available offline, unique on refresh, and preserves saved 
     const app = setup();
     app.run("setLocalPresets('loki', []);");
     assert.deepEqual(app.rows("loki").map(row => row.children[0].children[0].textContent.trim()),
-        ["🌈", "💝", "🎄", "🪔", "🦊"]);
+        ["🌈", "💝", "🎄", "🪔", "🦊", "🍂"]);
     assert.equal(app.published.length, 0);
     app.run(`setLocalPresets('loki', [
         { name: 'Rainbow', pixels: Array.from({length:8}, () => [20,40,60,0.1]), default:false }
     ]);`);
-    assert.equal(app.rows("loki").length, 5);
-    assert.equal(app.devices.loki.presets.children.length, 6);
+    assert.equal(app.rows("loki").length, 6);
+    assert.equal(app.devices.loki.presets.children.length, 7);
     assert.equal(app.run("window.localPresets.loki.length"), 1);
     assert.equal(app.run("'id' in window.localPresets.loki[0]"), false);
     const savedButtons = app.devices.loki.presets.children[0].children[0].children
@@ -150,10 +150,10 @@ test("preview replacement, remote status isolation, refresh and pagehide", () =>
     assert.equal(app.published.length, 0);
 });
 
-test("all effects finish at device duration; only Diwali stays lit", () => {
+test("all effects finish at device duration and retain their resting state", () => {
     const app = setup();
     app.run("setLocalPresets('loki', []);");
-    const durations = [30, 10, 10, 60, 30];
+    const durations = [30, 10, 10, 60, 30, 30];
     app.rows("loki").forEach((row, i) => {
         app.buttons(row)[0].click();
         app.advance(durations[i] - 0.01);
@@ -163,7 +163,7 @@ test("all effects finish at device duration; only Diwali stays lit", () => {
         assert.equal(app.buttons(row)[0].attributes["aria-label"], "Preview");
         assert.equal(row.children[1].textContent, "Preview finished. Browser only.");
         assert.equal(row.children[1].attributes.class, "visually-hidden");
-        assert.equal(app.colours(row).every(colour => colour === "transparent"), i !== 3);
+        assert.equal(app.colours(row).every(colour => colour === "transparent"), i !== 3 && i !== 5);
     });
     assert.equal(app.published.length, 0);
 });
@@ -171,7 +171,7 @@ test("all effects finish at device duration; only Diwali stays lit", () => {
 test("Apply and Send to partner dispatch effect IDs, not preview frames", () => {
     const app = setup();
     app.run("setLocalPresets('loki', []);");
-    const ids = ["rainbow", "valentines", "xmas", "diwali", "firefox"];
+    const ids = ["rainbow", "valentines", "xmas", "diwali", "firefox", "thanksgiving"];
     app.rows("loki").forEach((row, i) => {
         const [preview, apply, send] = app.buttons(row);
         preview.click();
@@ -213,7 +213,7 @@ test("eight-pixel marquee timing/brightness and rainbow spacing match hardware",
         JSON.stringify([[255, 0, 0, 0.1], [255, 255, 255, 0.1]]));
     assert.equal(app.run("JSON.stringify(rainbowFrame(0).slice(0,3))"),
         JSON.stringify([[255, 0, 0, 0.1], [255, 95, 0, 0.1], [255, 191, 0, 0.1]]));
-    for (const id of ["rainbow", "valentines", "xmas", "diwali", "firefox"]) {
+    for (const id of ["rainbow", "valentines", "xmas", "diwali", "firefox", "thanksgiving"]) {
         assert.equal(app.run(`SPECIAL_PRESETS.find(e => e.id === '${id}').create()(5).length`), 8);
     }
 });
@@ -400,10 +400,10 @@ test("static load and apply use distinct icons; apply sends original pixels with
 test("defaults come from device status rather than an offline browser catalogue", () => {
     const app = setup();
     app.run("setLocalPresets('loki', []);");
-    assert.equal(app.devices.loki.presets.children.length, 5);
+    assert.equal(app.devices.loki.presets.children.length, 6);
     assert.equal(app.run("typeof DEFAULT_PRESETS"), "undefined");
     app.run("setLocalPresets('loki', [{name:'🩷',pixels:Array.from({length:8},()=>[247,0,162,0.1]),default:true}]);");
-    assert.equal(app.devices.loki.presets.children.length, 6);
+    assert.equal(app.devices.loki.presets.children.length, 7);
     const label = app.devices.loki.presets.children[0].children[0].children[0];
     assert.equal(label.textContent, "🩷");
     assert.equal(label.attributes.title, "Love");
