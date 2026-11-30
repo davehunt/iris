@@ -1,5 +1,11 @@
 venv
-src/config.js
 config.ini
 iris.log*
 presets.json
+__pycache__/
+*.pyc
+web/public/config.js
+web/dist
+web/node_modules
+web/test-results
+web/playwright-report

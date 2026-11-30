@@ -27,3 +27,26 @@ jobs:
           ruff check --isolated --select E4,E7,E9,F src/iris.py check_dependencies.py update_iris.py tests
           sh -n start.sh
           git diff --check
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Build mock-mode preview
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-preview
+          path: web/dist
