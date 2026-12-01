@@ -77,7 +77,7 @@ class DiwaliPreview {
 }
 
 const marqueeFrame = (pattern, t) => {
-    // Both device marquees currently advance every 0.1s, including Christmas.
+    // The Valentine's marquee advances every 0.1s.
     const steps = Math.floor(t * 10) + 1;
     return Array.from({ length: 8 }, (_, i) => {
         const index = steps - 8 + i;
@@ -130,14 +130,119 @@ const thanksgivingFrame = (t) => {
     });
 };
 
+// Christmas effects. Randomness comes from an integer hash (not Math.random or sin) so the
+// browser and device produce identical frames. Keep these in step with iris.py.
+const smooth = (x) => x * x * (3 - 2 * x);
+const hash = (n) => {
+    let x = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b);
+    x ^= x >>> 13;
+    x = Math.imul(x, 0xc2b2ae35);
+    x ^= x >>> 16;
+    return (x >>> 0) / 4294967296;
+};
+// Matches Python's % for a positive divisor, so floats stay bit-identical.
+const mod = (a, n) => {
+    const r = a % n;
+    return r < 0 ? r + n : r;
+};
+const christmasPixel = (pixel, fade = 1) => [
+    ...pixel.slice(0, 3).map(roundChannel),
+    Math.round(clamp(pixel[3] * fade, 0, 0.3) * 1000) / 1000,
+];
+const christmasFade = (t) => clamp(Math.min(t, 60 - t) / 1.5);
+
+const candyCaneFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    // Two red and two white LEDs per stripe cycle, drifting one LED every 1.2s.
+    const phase = mod(i - t / 1.2, 4);
+    const white = smooth(clamp(Math.abs(phase - 2) - 0.5));
+    return christmasPixel(mix([255, 0, 0, 0.2], [255, 255, 255, 0.2], white), christmasFade(t));
+});
+
+const BAUBLES = [[255, 20, 20], [255, 60, 150], [40, 90, 255], [150, 50, 255]];
+const treeFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const base = [0, 150, 25, 0.08];
+    let pixel = base;
+    if (i === 7) {
+        pixel = [255, 190, 40, 0.22 + 0.04 * Math.sin(t * 1.5)];
+    } else if (i !== 6) {
+        // LED 6 stays plain green so the gold star stands apart from the baubles.
+        const period = 3 + hash(i) * 3;
+        const cycle = Math.floor(t / period);
+        const on = Math.sin(Math.PI * clamp((t / period - cycle - 0.15) / 0.7)) ** 2;
+        if (hash(i * 31 + cycle + 100) > 0.35) {
+            const colour = BAUBLES[Math.floor(hash(i * 17 + cycle + 200) * BAUBLES.length)];
+            pixel = mix(base, [...colour, 0.25], on);
+        }
+    }
+    return christmasPixel(pixel, christmasFade(t));
+});
+
+const FLAKES = Array.from({ length: 7 }, (_, k) => [
+    hash(k) * 8, 0.5 + hash(k + 9) * 0.9, 0.15 + hash(k + 4) * 0.15,
+]);
+const snowfallFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    let pixel = [30, 70, 180, 0.04];
+    for (const [start, speed, brightness] of FLAKES) {
+        let distance = Math.abs(i - (start + speed * t) % 8);
+        distance = Math.min(distance, 8 - distance);
+        pixel = mix(pixel, [235, 245, 255, brightness], Math.exp(-distance * distance / 0.3));
+    }
+    return christmasPixel(pixel, christmasFade(t));
+});
+
+const fairyLightsFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const breath = (1 + Math.sin(t * 0.9 + i * 2.1 + hash(i) * 3)) / 2;
+    return christmasPixel(
+        mix([255, 120, 20, 0.05], [255, 200, 90, 0.25], smooth(breath)), christmasFade(t));
+});
+
+// Advent: one more of the eight candles per 3 days (Dec 1-3 is one, Dec 22-24 all eight).
+// On Christmas morning (Dec 25, and outside the season) all eight burn gold with sparkles.
+const adventDay = (date = new Date()) =>
+    date.getMonth() === 11 && date.getDate() <= 26 ? date.getDate() : 25;
+
+const adventFrame = (day, t) => {
+    const fade = clamp(t / 1.5);
+    const lit = Math.ceil(day / 3);
+    const dawn = smooth(clamp(t / 6));
+    return Array.from({ length: 8 }, (_, i) => {
+        if (day < 25) {
+            if (i >= lit) return christmasPixel([90, 40, 120, 0.05], fade);
+            const flicker = 0.85 + 0.15 * Math.sin(t * 7 + i * 3) * Math.sin(t * 3.1 + i);
+            return christmasPixel([255, 140 + 40 * flicker, 30, 0.25 * flicker], fade);
+        }
+        const swell = (1 + Math.sin(t * 0.5 - i * 0.6)) / 2;
+        let pixel = mix([255, 110, 15, 0.04], [255, 185, 60, 0.2], smooth(swell) * 0.6 + 0.2);
+        pixel = mix([255, 110, 15, 0.03], pixel, dawn);
+        const period = 1.6 + hash(i + 50) * 1.6;
+        const cycle = Math.floor(t / period);
+        if (hash(i * 13 + cycle + 300) > 0.4) {
+            const flash = Math.exp(-((t / period - cycle - 0.2) ** 2) / 0.01) * dawn;
+            pixel = mix(pixel, [255, 250, 235, 0.3], flash);
+        }
+        return christmasPixel(pixel, fade);
+    });
+};
+
 const SPECIAL_PRESETS = [
     { id: "rainbow", emoji: "🌈", name: "Rainbow", duration: 30,
         create: (epoch = 0) => (t) => rainbowFrame(epoch + t) },
     { id: "valentines", emoji: "💝", name: "Valentine's", duration: 10,
         create: () => (t) => marqueeFrame(
             [0.1, 0.1, 0.5, 0.5, 0.9, 0.9, 0.5, 0.5].map(b => [247, 0, 162, b]), t) },
-    { id: "xmas", emoji: "🎄", name: "Christmas", duration: 10,
-        create: () => (t) => marqueeFrame([[255, 0, 0, 0.1], [255, 255, 255, 0.1]], t) },
+    { id: "candy_cane", emoji: "🍭", name: "Candy cane", duration: 60,
+        create: () => candyCaneFrame },
+    { id: "xmas_tree", emoji: "🎄", name: "Tree", duration: 60,
+        create: () => treeFrame },
+    { id: "snowfall", emoji: "❄️", name: "Snowfall", duration: 60,
+        create: () => snowfallFrame },
+    { id: "fairy_lights", emoji: "✨", name: "Fairy lights", duration: 60,
+        create: () => fairyLightsFrame },
+    { id: "advent", emoji: "🕯️", name: "Advent", duration: 60, staysLit: true,
+        create: () => {
+            const day = adventDay(new Date());
+            return (t) => adventFrame(day, t);
+        } },
     { id: "diwali", emoji: "🪔", name: "Diwali", duration: 60, staysLit: true,
         create: () => {
             const celebration = new DiwaliPreview();

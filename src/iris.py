@@ -198,14 +198,14 @@ def press_button(button):
         rainbow()
     elif button == "valentines":
         valentines()
-    elif button == "xmas":
-        xmas()
     elif button == "diwali":
         start_effect(run_diwali)
     elif button == "firefox":
         start_effect(run_firefox)
     elif button == "thanksgiving":
         start_effect(run_thanksgiving)
+    elif button in CHRISTMAS_EFFECTS:
+        start_effect(CHRISTMAS_EFFECTS[button])
 
 
 effect_lock = threading.RLock()
@@ -482,6 +482,175 @@ def run_thanksgiving(stop_event, harvest=None):
     )
 
 
+def _hash(n):
+    """Integer hash in [0, 1); mirrors hash() in effects.js so frames match exactly."""
+    x = ((n & 0xFFFFFFFF) ^ 0x9E3779B9) * 0x85EBCA6B & 0xFFFFFFFF
+    x ^= x >> 13
+    x = x * 0xC2B2AE35 & 0xFFFFFFFF
+    x ^= x >> 16
+    return x / 4294967296
+
+
+def _smooth(x):
+    return x * x * (3 - 2 * x)
+
+
+class ChristmasEffect:
+    """Base for the Christmas effects: 60 seconds that fade in and out, then clear."""
+
+    duration = 60.0
+    max_brightness = 0.3
+
+    def fade(self, t):
+        return _clamp(min(t, self.duration - t) / 1.5)
+
+    def pixel(self, pixel, fade=1.0):
+        return [round(c) for c in pixel[:3]] + [
+            math.floor(_clamp(pixel[3] * fade, 0, self.max_brightness) * 1000 + 0.5) / 1000
+        ]
+
+    def frame(self, t):
+        fade = self.fade(t)
+        return [self.pixel(self.led(i, t), fade) for i in range(8)]
+
+    def resting_frame(self):
+        return [[0, 0, 0, 0.0] for _ in range(8)]
+
+
+class CandyCane(ChristmasEffect):
+    """Red and white stripes drifting slowly along the LEDs."""
+
+    def led(self, i, t):
+        phase = (i - t / 1.2) % 4
+        white = _smooth(_clamp(abs(phase - 2) - 0.5))
+        return _mix([255, 0, 0, 0.2], [255, 255, 255, 0.2], white)
+
+
+class ChristmasTree(ChristmasEffect):
+    """A green garland with twinkling baubles and a gold star on the last LED."""
+
+    baubles = [[255, 20, 20], [255, 60, 150], [40, 90, 255], [150, 50, 255]]
+    base = [0, 150, 25, 0.08]
+
+    def led(self, i, t):
+        if i == 7:
+            return [255, 190, 40, 0.22 + 0.04 * math.sin(t * 1.5)]
+        # LED 6 stays plain green so the star stands apart from the baubles.
+        if i == 6:
+            return self.base
+        period = 3 + _hash(i) * 3
+        cycle = math.floor(t / period)
+        on = math.sin(math.pi * _clamp((t / period - cycle - 0.15) / 0.7)) ** 2
+        if _hash(i * 31 + cycle + 100) > 0.35:
+            colour = self.baubles[math.floor(_hash(i * 17 + cycle + 200) * 4)]
+            return _mix(self.base, colour + [0.25], on)
+        return self.base
+
+
+class Snowfall(ChristmasEffect):
+    """White flakes drifting over a dim cold-blue night."""
+
+    flakes = [
+        (_hash(k) * 8, 0.5 + _hash(k + 9) * 0.9, 0.15 + _hash(k + 4) * 0.15)
+        for k in range(7)
+    ]
+
+    def led(self, i, t):
+        pixel = [30, 70, 180, 0.04]
+        for start, speed, brightness in self.flakes:
+            distance = abs(i - (start + speed * t) % 8)
+            distance = min(distance, 8 - distance)
+            pixel = _mix(
+                pixel, [235, 245, 255, brightness], math.exp(-distance * distance / 0.3)
+            )
+        return pixel
+
+
+class FairyLights(ChristmasEffect):
+    """Warm white lights, each breathing slowly out of phase."""
+
+    def led(self, i, t):
+        breath = (1 + math.sin(t * 0.9 + i * 2.1 + _hash(i) * 3)) / 2
+        return _mix([255, 120, 20, 0.05], [255, 200, 90, 0.25], _smooth(breath))
+
+
+def advent_day(now=None):
+    """Dec 1-26 return the date; anything else counts as Christmas morning (25)."""
+    now = now or time.localtime()
+    return now.tm_mday if now.tm_mon == 12 and now.tm_mday <= 26 else 25
+
+
+class AdventCandles(ChristmasEffect):
+    """Eight candles, one more lit every 3 days; sparkling gold on Christmas morning."""
+
+    def __init__(self, day=None):
+        self.day = advent_day() if day is None else day
+
+    duration = 60.0
+
+    def fade(self, t):
+        return _clamp(t / 1.5)
+
+    def led(self, i, t):
+        if self.day < 25:
+            if i >= math.ceil(self.day / 3):
+                return [90, 40, 120, 0.05]
+            flicker = 0.85 + 0.15 * math.sin(t * 7 + i * 3) * math.sin(t * 3.1 + i)
+            return [255, 140 + 40 * flicker, 30, 0.25 * flicker]
+        dawn = _smooth(_clamp(t / 6))
+        swell = (1 + math.sin(t * 0.5 - i * 0.6)) / 2
+        pixel = _mix([255, 110, 15, 0.04], [255, 185, 60, 0.2], _smooth(swell) * 0.6 + 0.2)
+        pixel = _mix([255, 110, 15, 0.03], pixel, dawn)
+        period = 1.6 + _hash(i + 50) * 1.6
+        cycle = math.floor(t / period)
+        if _hash(i * 13 + cycle + 300) > 0.4:
+            flash = math.exp(-((t / period - cycle - 0.2) ** 2) / 0.01) * dawn
+            pixel = _mix(pixel, [255, 250, 235, 0.3], flash)
+        return pixel
+
+    def resting_frame(self):
+        return self.frame(self.duration)
+
+
+CHRISTMAS_FRAME_DELAY = 0.05
+CHRISTMAS_PUBLISH_INTERVAL = 0.5
+
+
+def run_christmas(stop_event, effect):
+    run_animation(
+        stop_event, effect, CHRISTMAS_FRAME_DELAY, CHRISTMAS_PUBLISH_INTERVAL
+    )
+
+
+def run_candy_cane(stop_event, effect=None):
+    run_christmas(stop_event, effect or CandyCane())
+
+
+def run_xmas_tree(stop_event, effect=None):
+    run_christmas(stop_event, effect or ChristmasTree())
+
+
+def run_snowfall(stop_event, effect=None):
+    run_christmas(stop_event, effect or Snowfall())
+
+
+def run_fairy_lights(stop_event, effect=None):
+    run_christmas(stop_event, effect or FairyLights())
+
+
+def run_advent(stop_event, effect=None):
+    run_christmas(stop_event, effect or AdventCandles())
+
+
+CHRISTMAS_EFFECTS = {
+    "candy_cane": run_candy_cane,
+    "xmas_tree": run_xmas_tree,
+    "snowfall": run_snowfall,
+    "fairy_lights": run_fairy_lights,
+    "advent": run_advent,
+}
+
+
 def clear():
     stop_effect()
     blinkt.clear()
@@ -515,11 +684,6 @@ def valentines():
         ]
     )
     marquee(pattern)
-
-
-def xmas():
-    pattern = cycle([[255, 0, 0, 0.1], [255, 255, 255, 0.1]])
-    marquee(pattern, delay=0.2)
 
 
 def beam(color):

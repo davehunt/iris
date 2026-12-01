@@ -15,8 +15,14 @@ describe("seasons", () => {
     expect(on(2026, 11, 25)).toEqual([]);
     expect(on(2026, 11, 26)).toEqual(["thanksgiving"]);
     expect(on(2026, 11, 30)).toEqual(["thanksgiving"]);
-    expect(on(2026, 12, 1)).toEqual([]);
+    expect(on(2026, 12, 1)).toEqual(["xmas"]);
     expect(on(2025, 11, 27)).toEqual(["thanksgiving"]);
+  });
+
+  it("runs Christmas from December 1 through December 26", () => {
+    expect(on(2026, 12, 1)).toEqual(["xmas"]);
+    expect(on(2026, 12, 26)).toEqual(["xmas"]);
+    expect(on(2026, 12, 27)).toEqual([]);
   });
 
   it("allows windows to overlap", () => {
@@ -29,7 +35,7 @@ describe("seasons", () => {
 
   it("finds the next occurrence, rolling into next year", () => {
     const xmas = SEASONS.find((s) => s.id === "xmas");
-    expect(nextWindow(xmas, new Date(2026, 11, 30)).start).toEqual(new Date(2027, 11, 18));
-    expect(nextWindow(xmas, new Date(2026, 5, 1)).start).toEqual(new Date(2026, 11, 18));
+    expect(nextWindow(xmas, new Date(2026, 11, 30)).start).toEqual(new Date(2027, 11, 1));
+    expect(nextWindow(xmas, new Date(2026, 5, 1)).start).toEqual(new Date(2026, 11, 1));
   });
 });

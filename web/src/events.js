@@ -14,7 +14,11 @@ export const EVENTS = [
   {
     id: "xmas", name: "Christmas", emoji: "🎄", greeting: "Merry Christmas!",
     presets: [
-      { id: "chase", emoji: "🍭", label: "Candy chase", effect: "xmas" },
+      { id: "candy_cane", emoji: "🍭", label: "Candy cane", effect: "candy_cane" },
+      { id: "tree", emoji: "🎄", label: "Tree", effect: "xmas_tree" },
+      { id: "snowfall", emoji: "❄️", label: "Snowfall", effect: "snowfall" },
+      { id: "fairy_lights", emoji: "✨", label: "Fairy lights", effect: "fairy_lights" },
+      { id: "advent", emoji: "🕯️", label: "Advent", effect: "advent" },
     ],
   },
   {
