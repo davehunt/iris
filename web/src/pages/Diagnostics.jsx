@@ -77,17 +77,15 @@ export const Diagnostics = () => {
                   <code>{shortRevision(d.info?.revision)}</code>{" "}
                   {d.updating
                     ? <span class="tag">Updating…</span>
-                    : isCurrent(id) === true ? <span class="tag">Up to date</span>
-                      : isCurrent(id) === false && <span class="tag accent">Out of date</span>}
+                    : isCurrent(id) === false && (
+                      <button class="tag accent tag-btn" onClick={() => update(id, name)}>Update available</button>
+                    )}
                 </dd>
               </dl>
               <div class="actions">
                 <button class="btn small" onClick={() => ping(id)}>Ping</button>
                 <button class="btn small" onClick={() => refresh(id)}>Reload presets</button>
                 <button class="btn small" onClick={() => requestLogs(id)}>Device log</button>
-                {isCurrent(id) === false && !d.updating && (
-                  <button class="btn small primary" onClick={() => update(id, name)}>Update</button>
-                )}
               </div>
               <div class="actions buttons" role="group" aria-label={`${name} buttons`}>
                 {["A", "B", "C", "D", "E"].map((b) => (

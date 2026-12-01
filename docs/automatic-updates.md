@@ -122,7 +122,7 @@ the new version does not stay running, it restores the previous version.
 ## Update from the website
 
 The website's Diagnostics page shows the revision each device is running and
-marks it out of date when it differs from the website's revision. Its **Update**
+offers an **Update available** button when it differs from the website's revision. That
 button asks the device to start the same `iris-update.service`. Iris runs as an
 ordinary user, so allow it to start only that unit, replacing `iris` if the
 service runs as another user:

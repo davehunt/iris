@@ -113,14 +113,13 @@ test("diagnostics fetch device log", async ({ page }) => {
   await expect(page.locator("pre.log").first()).toContainText("getLogs");
 });
 
-test("diagnostics flags an out-of-date device and updates it", async ({ page }) => {
+test("diagnostics offers an update for an out-of-date device", async ({ page }) => {
   await open(page, "/?mock#/diagnostics");
   const card = page.locator(".card", { hasText: "Sam" }).first();
-  await expect(card.getByText("Out of date")).toBeVisible();
-  await expect(page.locator(".card", { hasText: "Alex" }).first().getByText("Up to date")).toBeVisible();
-  await card.getByRole("button", { name: "Update" }).click();
+  await expect(page.getByText("Update available")).toHaveCount(1);
+  await card.getByRole("button", { name: "Update available" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Update" }).click();
-  await expect(card.getByText("Up to date")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("Update available")).toHaveCount(0);
 });
 
 for (const scheme of ["light", "dark"]) {
