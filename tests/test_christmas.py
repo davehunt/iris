@@ -11,6 +11,10 @@ EFFECTS = {
     "xmas_tree": ("ChristmasTree", "treeFrame"),
     "snowfall": ("Snowfall", "snowfallFrame"),
     "fairy_lights": ("FairyLights", "fairyLightsFrame"),
+    "fireworks": ("Fireworks", "fireworksFrame"),
+    "countdown": ("Countdown", "countdownFrame"),
+    "champagne": ("Champagne", "champagneFrame"),
+    "confetti": ("Confetti", "confettiFrame"),
 }
 TIMES = [i * 0.05 for i in range(1201)] + [0.1, 59.999]
 
@@ -65,7 +69,7 @@ class ChristmasEffectTests(unittest.TestCase):
 
     def test_dispatch_can_be_interrupted(self):
         self.app["CHRISTMAS_FRAME_DELAY"] = 10
-        for button in ["candy_cane", "xmas_tree", "snowfall", "fairy_lights", "advent"]:
+        for button in ["candy_cane", "xmas_tree", "snowfall", "fairy_lights", "advent", "fireworks", "countdown"]:
             with self.subTest(button):
                 self.message(command="pressButton", button=button)
                 thread = self.wait_until_running()
@@ -93,7 +97,9 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync(process.argv[1], "utf8"), context);
 const run = (expr) => vm.runInContext(expr, context);
 const out = { advent: {} };
-for (const name of ["candyCaneFrame", "treeFrame", "snowfallFrame", "fairyLightsFrame"])
+for (const name of [
+  "candyCaneFrame", "treeFrame", "snowfallFrame", "fairyLightsFrame", "fireworksFrame",
+  "countdownFrame", "champagneFrame", "confettiFrame"])
   out[name] = run(`times.map(${name})`);
 for (const day of [1, 4, 13, 22, 24, 25, 26])
   out.advent[day] = run(`times.map((t) => adventFrame(${day}, t))`);

@@ -104,6 +104,19 @@ its preview. The randomness in these effects is a deterministic integer hash,
 so the browser and device frames match exactly; keep
 [`src/effects.js`](src/effects.js) and `src/iris.py` in step.
 
+## New Year
+
+The secret menu's **New Year** event runs 28 December to 2 January and has four
+animations that fade in and out like the Christmas ones, using the same
+deterministic hash so browser and device frames match:
+
+- **🎆 Fireworks**: bursts that flare white, then spread in a colour and fade, with centres kept off the ends of the strip.
+- **🕛 Countdown**: 20 seconds. The LEDs go out one by one over ten seconds,
+  then a golden flash and sparkling afterglow at "midnight". Start it about ten
+  seconds before midnight.
+- **🥂 Champagne**: pale gold bubbles rising through an amber glow.
+- **🎊 Confetti**: quick multicolour flickers.
+
 ## Thanksgiving harvest
 
 The **🍂 Thanksgiving** special preset sweeps warm red, orange, gold and

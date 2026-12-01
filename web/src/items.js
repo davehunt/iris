@@ -4,7 +4,7 @@ import { allEventItems } from "./events.js";
 
 export const SEASONAL_IDS = [
   "valentines", "candy_cane", "xmas_tree", "snowfall", "fairy_lights", "advent", "diwali",
-  "thanksgiving",
+  "thanksgiving", "fireworks", "countdown", "champagne", "confetti",
 ];
 
 export const effectItem = (id, extra = {}) => {

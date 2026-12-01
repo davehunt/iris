@@ -631,6 +631,83 @@ class AdventCandles(ChristmasEffect):
         return self.frame(self.duration)
 
 
+NEW_YEAR_COLOURS = [
+    [255, 40, 60], [255, 170, 30], [60, 220, 120],
+    [40, 150, 255], [190, 70, 255], [255, 255, 255],
+]
+
+
+class Fireworks(ChristmasEffect):
+    """Bursts that flare white, then spread in a colour along the strip and fade."""
+
+    period = 2.2
+
+    def led(self, i, t):
+        cycle = math.floor(t / self.period)
+        age = t - cycle * self.period
+        centre = 1.5 + _hash(cycle * 7 + 500) * 5
+        colour = NEW_YEAR_COLOURS[math.floor(_hash(cycle * 11 + 600) * 5)]
+        distance = abs(i - centre)
+        ring = math.exp(-((distance - age * 4) ** 2) / 0.5) * _clamp(1 - age / 1.6)
+        core = math.exp(-age * age / 0.01) * math.exp(-distance * distance / 1.5)
+        pixel = _mix([10, 15, 40, 0.03], colour + [0.28], _clamp(ring))
+        return _mix(pixel, [255, 255, 255, 0.3], core)
+
+
+class Countdown(ChristmasEffect):
+    """Ten seconds of LEDs going out one by one, then a golden midnight flash."""
+
+    duration = 20.0
+
+    def led(self, i, t):
+        if t < 10:
+            level = _clamp(((8 - i) * 1.25 - t) / 0.3)
+            return _mix([20, 25, 60, 0.03], [190, 215, 255, 0.22], level)
+        age = t - 10
+        glow = [255, 175, 40, 0.06 + 0.2 * _clamp(1 - age / 8)]
+        period = 0.9 + _hash(i + 700) * 0.8
+        cycle = math.floor(age / period)
+        if _hash(i * 13 + cycle + 800) > 0.5:
+            spark = math.exp(-((age / period - cycle - 0.2) ** 2) / 0.01)
+            glow = _mix(glow, [255, 255, 255, 0.3], spark)
+        return _mix(glow, [255, 255, 255, 0.3], math.exp(-age * age / 0.4))
+
+
+class Champagne(ChristmasEffect):
+    """Pale gold bubbles rising through a warm amber glow."""
+
+    bubbles = [
+        (_hash(k + 900) * 8, 0.8 + _hash(k + 910) * 1.2, 0.12 + _hash(k + 920) * 0.15)
+        for k in range(6)
+    ]
+
+    def led(self, i, t):
+        swell = (1 + math.sin(t * 0.7 + i * 0.5)) / 2
+        pixel = _mix([200, 110, 15, 0.04], [255, 170, 40, 0.1], swell)
+        for k, (start, speed, brightness) in enumerate(self.bubbles):
+            distance = abs(i - (start + speed * t) % 8)
+            distance = min(distance, 8 - distance)
+            shimmer = 0.7 + 0.3 * math.sin(t * 5 + k)
+            pixel = _mix(
+                pixel,
+                [255, 240, 200, brightness * shimmer],
+                math.exp(-distance * distance / 0.15),
+            )
+        return pixel
+
+
+class Confetti(ChristmasEffect):
+    """Quick multicolour flickers that pop and fade at different speeds."""
+
+    def led(self, i, t):
+        period = 0.4 + _hash(i + 1300) * 0.5
+        cycle = math.floor(t / period)
+        phase = t / period - cycle
+        colour = NEW_YEAR_COLOURS[math.floor(_hash(i * 29 + cycle + 1400) * 6)]
+        on = _clamp(phase / 0.1) * (1 - phase)
+        return _mix([10, 10, 20, 0.03], colour + [0.25], on)
+
+
 CHRISTMAS_FRAME_DELAY = 0.05
 CHRISTMAS_PUBLISH_INTERVAL = 0.5
 
@@ -661,12 +738,32 @@ def run_advent(stop_event, effect=None):
     run_christmas(stop_event, effect or AdventCandles())
 
 
+def run_fireworks(stop_event, effect=None):
+    run_christmas(stop_event, effect or Fireworks())
+
+
+def run_countdown(stop_event, effect=None):
+    run_christmas(stop_event, effect or Countdown())
+
+
+def run_champagne(stop_event, effect=None):
+    run_christmas(stop_event, effect or Champagne())
+
+
+def run_confetti(stop_event, effect=None):
+    run_christmas(stop_event, effect or Confetti())
+
+
 CHRISTMAS_EFFECTS = {
     "candy_cane": run_candy_cane,
     "xmas_tree": run_xmas_tree,
     "snowfall": run_snowfall,
     "fairy_lights": run_fairy_lights,
     "advent": run_advent,
+    "fireworks": run_fireworks,
+    "countdown": run_countdown,
+    "champagne": run_champagne,
+    "confetti": run_confetti,
 }
 
 

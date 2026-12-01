@@ -22,6 +22,15 @@ export const EVENTS = [
     ],
   },
   {
+    id: "newyear", name: "New Year", emoji: "🎆", greeting: "Happy New Year!",
+    presets: [
+      { id: "fireworks", emoji: "🎆", label: "Fireworks", effect: "fireworks" },
+      { id: "countdown", emoji: "🕛", label: "Countdown", effect: "countdown" },
+      { id: "champagne", emoji: "🥂", label: "Champagne", effect: "champagne" },
+      { id: "confetti", emoji: "🎊", label: "Confetti", effect: "confetti" },
+    ],
+  },
+  {
     id: "diwali", name: "Diwali", emoji: "🪔", greeting: "Happy Diwali!",
     presets: [
       { id: "medley", emoji: "🎇", label: "Medley", effect: "diwali" },
