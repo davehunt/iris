@@ -202,6 +202,13 @@ class Updater:
                  "--connect-runtime", str(release), "--storage", str(self.storage),
                  user=True)
 
+    def is_active(self):
+        try:
+            self.run("/usr/bin/systemctl", "is-active", "--quiet", SERVICE)
+        except subprocess.CalledProcessError:
+            return False
+        return True
+
     def healthy_start(self):
         self.run("/usr/bin/systemctl", "reset-failed", SERVICE)
         self.run("/usr/bin/systemctl", "start", SERVICE)
@@ -421,12 +428,14 @@ class Updater:
         self.recover()
         current = self.install.resolve()
         revision = self.validate_source(current)
-        self.run("/usr/bin/systemctl", "is-active", "--quiet", SERVICE)
         tip = self.run("/usr/bin/git", "ls-remote", "--exit-code",
                        self.config["origin"], f"refs/heads/{self.config['branch']}",
                        user=True).split()[0]
         if tip == revision:
             logging.info("Already at %s", revision)
+            if not self.is_active():
+                logging.warning("Iris is not running; starting it")
+                self.healthy_start()
             self.prune()
             return
         if tip == self.state().get("rejected") and not retry:
@@ -444,7 +453,6 @@ class Updater:
             # Refuse concurrent source or installation changes during staging.
             if self.install.resolve() != current or self.validate_source(current) != revision:
                 raise ValueError("Installation changed while staging")
-            self.run("/usr/bin/systemctl", "is-active", "--quiet", SERVICE)
             self.activate(candidate, target)
         finally:
             self.discard(candidate)

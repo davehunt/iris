@@ -156,6 +156,20 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(builds[0][-1], str(active / "venv"))
         self.assertEqual(self.updater.state()["previous"], str(previous))
 
+    def test_update_proceeds_when_service_is_stopped(self):
+        self.updater.adopt()
+        target = self.advance()
+        self.updater.running = False
+        self.updater.update()
+        self.assertTrue(self.updater.running)
+        self.assertEqual(self.git(self.install.resolve(), "rev-parse", "HEAD"), target)
+
+    def test_no_change_restarts_stopped_service(self):
+        self.updater.adopt()
+        self.updater.running = False
+        self.updater.update()
+        self.assertTrue(self.updater.running)
+
     def test_no_change_never_builds_or_stops_service(self):
         self.updater.adopt()
         stops = self.updater.stops
