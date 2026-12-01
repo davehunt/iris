@@ -92,7 +92,7 @@ export const Home = () => {
       {favItems.length > 0 && <Section title="Favourites"><div class="grid">{favItems.map(tile)}</div></Section>}
       {recentItems.length > 0 && <Section title="Recently sent"><div class="grid">{recentItems.map(tile)}</div></Section>}
 
-      <Section title={`Send to ${nameOf(to)}`} action={
+      <Section title={`Presets for ${nameOf(to)}`} action={
         <Menu label={`Controls for ${nameOf(to)}`} items={[
           { label: "Refresh", icon: "refresh", onClick: () => refresh(to) },
           { label: "Turn off", icon: "power", onClick: () => powerOff(to) },
@@ -106,12 +106,9 @@ export const Home = () => {
           ? <p class="muted">Loading presets…</p>
           : <div class="grid">
             {items.map(tile)}
+            {alwaysEffects().map(tile)}
             <a class="tile add" href="#/create" aria-label="New preset"><span class="tile-emoji">＋</span><span>New</span></a>
           </div>}
-      </Section>
-
-      <Section title="Animated">
-        <div class="grid">{alwaysEffects().map(tile)}</div>
       </Section>
 
       {secret.value && (

@@ -92,7 +92,8 @@ button { cursor: pointer; }
 .tile .menu { position: absolute; top: 6px; right: 6px; }
 .tile .menu .icon-btn { width: 32px; height: 32px; border-radius: 10px; }
 .tile .icon-btn { width: 30px; height: 30px; color: var(--muted); }
-.tile-star { position: absolute; top: 9px; left: 9px; display: inline-flex; color: var(--text); opacity: .7; }
+.tile-badges { position: absolute; top: 9px; left: 9px; display: inline-flex; gap: 4px; color: var(--text); opacity: .7; pointer-events: none; }
+.tile-badges > span { display: inline-flex; }
 .events { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: start; gap: 14px; margin-bottom: 24px; }
 .event { padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface-2); }
 .event.live { border-color: var(--accent); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)); }

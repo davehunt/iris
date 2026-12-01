@@ -18,7 +18,7 @@ test("in-season presets are shown on their dates (Thanksgiving)", async ({ page 
 test("selecting the other device switches the destination", async ({ page }) => {
   await open(page);
   await page.getByRole("radio", { name: /Alex/ }).click();
-  await expect(page.getByRole("heading", { name: "Send to Alex" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Presets for Alex" })).toBeVisible();
 });
 
 test("sending a preset updates the target's live LEDs", async ({ page }) => {
@@ -57,9 +57,10 @@ test("create page validates strict emoji + name, and saves to both devices", asy
   await expect(page.getByRole("button", { name: /^Send .*Sunrise to Sam/ })).toBeVisible();
 });
 
-test("create page live-previews on my device and restores it on leave", async ({ page }) => {
+test("create page live-previews on the selected device and restores it on leave", async ({ page }) => {
   await open(page);
   await page.getByRole("link", { name: "New preset" }).click();
+  await page.getByLabel("Preview device").selectOption("alex-pi");
   await page.getByLabel(/Brightness/).fill("9");
   await expect.poll(() => page.evaluate(() => globalThis.__irisMock.state["alex-pi"].pixels[0][3])).toBe(0.9);
   await page.getByRole("link", { name: "Back" }).click();
@@ -82,7 +83,7 @@ test("theme toggle switches and logo returns home", async ({ page }) => {
   await page.getByRole("button", { name: "Light mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: "Iris" }).click();
-  await expect(page.getByRole("heading", { name: "Send to Sam" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Presets for Sam" })).toBeVisible();
 });
 
 test("power button turns a device off", async ({ page }) => {
