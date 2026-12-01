@@ -70,10 +70,7 @@ export const Tile = ({ item, onEdit, onRename, onDelete }) => {
         <span class="tile-emoji" aria-hidden="true">{item.emoji}</span>
         <Leds pixels={frame ?? item.pixels} size="sm" />
       </button>
-      <span class="tile-badges">
-        {item.effect && <span role="img" aria-label="Animated" title="Animated"><Icon name="play" size={14} fill="currentColor" /></span>}
-        {fav && !item.secret && <span role="img" aria-label="Favourite"><Icon name="star" size={14} fill="currentColor" /></span>}
-      </span>
+      {fav && !item.secret && <span class="tile-star" role="img" aria-label="Favourite"><Icon name="star" size={14} fill="currentColor" /></span>}
       <Menu label={`More for ${item.ariaLabel || name}`} items={menu} />
     </div>
   );
