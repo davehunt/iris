@@ -2,7 +2,10 @@ import { SPECIAL_PRESETS, effectById } from "./effects.js";
 import { parsePreset } from "./emoji.js";
 import { allEventItems } from "./events.js";
 
-export const SEASONAL_IDS = ["valentines", "xmas", "diwali", "thanksgiving"];
+export const SEASONAL_IDS = [
+  "valentines", "candy_cane", "xmas_tree", "snowfall", "fairy_lights", "advent", "diwali",
+  "thanksgiving",
+];
 
 export const effectItem = (id, extra = {}) => {
   const effect = effectById(id);

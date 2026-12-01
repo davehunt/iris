@@ -38,7 +38,7 @@ test("secret menu unlocks with five logo taps and lists seasonal presets", async
   for (const name of ["Diwali", "Thanksgiving", "Christmas", "Valentine's"])
     await expect(page.getByRole("region", { name })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send Diwali Medley to Sam" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send Christmas Candy chase to Sam" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send Christmas Candy cane to Sam" })).toBeVisible();
 });
 
 test("create page validates strict emoji + name, and saves to both devices", async ({ page }) => {

@@ -14,7 +14,7 @@ const thanksgiving = (year) => {
 // Each rule returns [start, end) ranges (end exclusive) in the browser's local time.
 export const SEASONS = [
   { id: "valentines", windows: (y) => [[day(y, 1, 7), day(y, 1, 15)]] },
-  { id: "xmas", windows: (y) => [[day(y, 11, 18), day(y, 11, 27)]] },
+  { id: "xmas", windows: (y) => [[day(y, 11, 1), day(y, 11, 27)]] },
   {
     id: "diwali",
     windows: (y) => (LAKSHMI_PUJA[y]

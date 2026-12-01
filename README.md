@@ -54,7 +54,7 @@ to apply directly to the device without changing the editor.
 Preview status is announced to screen readers without adding text beneath rows.
 
 Each device's presets list also includes **Rainbow**, **Valentine's**,
-**Christmas**, **Diwali**, **Firefox**, and **Thanksgiving**, even before the device connects. **Preview**
+**Diwali**, **Firefox**, and **Thanksgiving**, even before the device connects. **Preview**
 animates that row's eight LEDs in the browser only; it does not publish any
 commands, change the live device display, or overwrite custom pixels. All LED
 simulators (live devices, static preset swatches, and animated previews) use the
@@ -65,15 +65,15 @@ no outer glow, keeping their edges crisp. This keeps dim LEDs colourful against
 white while the halo distinguishes their intensity. Lit white LEDs use an opaque
 white fill so dark backgrounds cannot turn them gray, plus a stronger outline to
 distinguish them from transparent off LEDs on light backgrounds. This includes
-the Christmas preview's white lights at brightness 0.1; their raw brightness
+white LEDs at brightness 0.1 (for example Candy cane's stripes); their raw brightness
 and the glow threshold are unchanged.
 Screen colours are illustrative,
 not a calibrated
 reproduction of physical LEDs. Original RGB and brightness values are retained
 for editing and sending, without applying brightness twice. Rainbow runs for
-30 seconds, Valentine's and Christmas for 10 seconds, Diwali for 60 seconds,
-and Firefox and Thanksgiving for 30 seconds,
-matching the device effects. Diwali and Thanksgiving finish on steady lights; the other previews clear.
+30 seconds, Valentine's for 10 seconds, Diwali and the Christmas presets for 60
+seconds, and Firefox and Thanksgiving for 30 seconds,
+matching the device effects. Diwali, Thanksgiving and Advent finish on steady lights; the other previews clear.
 
 Press **Stop preview** to end it early. Starting another preview in that device
 card, refreshing its presets, loading static pixels, or applying/sending pixels
@@ -83,6 +83,26 @@ it on the other device. Both use the existing `pressButton` command. Static and
 saved presets retain their existing load/send/edit behavior and wire/storage
 format. The browser-only catalogue lives in [`src/effects.js`](src/effects.js);
 keep its frames and timing aligned with the device effects when changing them.
+
+## Christmas
+
+The secret menu's **Christmas** event runs 1–26 December and has five slow
+animations, each 60 seconds with a short fade in and out:
+
+- **🍭 Candy cane**: red and white stripes drifting along the LEDs.
+- **🎄 Tree**: a green garland with twinkling red, pink, blue and purple
+  baubles and a gold star on the last LED.
+- **❄️ Snowfall**: white flakes drifting over a dim blue night.
+- **✨ Fairy lights**: warm white lights breathing out of phase.
+- **🕯️ Advent**: all eight LEDs are candles, with one more lit every three
+  days (1–3 December is one candle, 22–24 December is all eight). On Christmas
+  morning (25 December), and whenever it is not December 1–26, they burn gold
+  with white sparkles and the effect finishes lit.
+
+Advent uses the device's local date for the real effect and the browser's for
+its preview. The randomness in these effects is a deterministic integer hash,
+so the browser and device frames match exactly; keep
+[`src/effects.js`](src/effects.js) and `src/iris.py` in step.
 
 ## Thanksgiving harvest
 
