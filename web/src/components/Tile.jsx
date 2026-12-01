@@ -10,6 +10,14 @@ import { favourites, me, nameOf, apply, toggleFavourite, target } from "../store
 // Only one browser-side preview runs at a time; it loops until stopped.
 export const previewKey = signal(undefined);
 
+// The first moment an effect is visibly lit, so a preview never opens on dark LEDs.
+const firstLit = (frameAt, duration) => {
+  for (let t = 0; t < duration; t += 0.05) {
+    if (frameAt(t).some((pixel) => pixel[3] >= 0.02)) return t;
+  }
+  return 0;
+};
+
 const useFrame = (item) => {
   const [frame, setFrame] = useState();
   const active = previewKey.value === item.key;
@@ -17,16 +25,17 @@ const useFrame = (item) => {
     if (!active || !item.effect) { setFrame(undefined); return undefined; }
     const effect = effectById(item.effect);
     const next = effect.create(Date.now() / 1000);
+    const offset = firstLit(next, effect.duration);
     const start = performance.now();
     let timer;
     const tick = () => {
-      setFrame(next(((performance.now() - start) / 1000) % effect.duration));
+      setFrame(next((((performance.now() - start) / 1000) + offset) % effect.duration));
       timer = setTimeout(tick, 50);
     };
     tick();
     return () => clearTimeout(timer);
   }, [active]);
-  return active ? frame ?? offFrame() : undefined;
+  return active ? frame ?? item.pixels ?? offFrame() : undefined;
 };
 
 // item: { key, emoji, label, description, pixels?, effect?, deletable?, ariaLabel? }
