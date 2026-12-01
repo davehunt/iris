@@ -119,6 +119,24 @@ why an update failed. The updater downloads the latest `release` revision,
 builds and tests it while Iris is still running, then switches releases. If
 the new version does not stay running, it restores the previous version.
 
+## Update from the website
+
+The website's Diagnostics page shows the revision each device is running and
+marks it out of date when it differs from the website's revision. Its **Update**
+button asks the device to start the same `iris-update.service`. Iris runs as an
+ordinary user, so allow it to start only that unit, replacing `iris` if the
+service runs as another user:
+
+```sh
+echo 'iris ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block iris-update.service' |
+  sudo tee /etc/sudoers.d/iris-update
+sudo chmod 440 /etc/sudoers.d/iris-update
+sudo visudo -cf /etc/sudoers.d/iris-update
+```
+
+Without this rule the device reports that it can't update itself. The website
+is deployed from every push to `release`, the same branch devices follow.
+
 ## Enable or pause nightly updates
 
 After confirming a manual update works, enable the nightly check:

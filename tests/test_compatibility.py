@@ -77,6 +77,17 @@ class CompatibilityTests(unittest.TestCase):
                     self.assertEqual(publish.call_count, 4)
                     logs = publish.call_args.args[0]
                     self.assertTrue(callable(logs))
+                    callback.message(
+                        pubnub, SimpleNamespace(message={"command": "getInfo"})
+                    )
+                    self.assertEqual(publish.call_count, 5)
+                    self.assertIn("revision", app["device_info"]())
+                    with patch.object(app["subprocess"], "run") as run:
+                        callback.message(
+                            pubnub, SimpleNamespace(message={"command": "update"})
+                        )
+                    self.assertIn("iris-update.service", run.call_args.args[0])
+                    self.assertEqual(publish.call_count, 6)
                 finally:
                     pubnub.stop()
 

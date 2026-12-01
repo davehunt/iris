@@ -2,8 +2,8 @@ name: Deploy website
 
 on:
   push:
+    # Every release deploys so the site's version matches what the devices update to.
     branches: [release]
-    paths: [web/**, src/effects.js, .github/workflows/deploy-web.yml]
   workflow_dispatch:
 
 permissions:

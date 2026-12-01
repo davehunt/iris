@@ -1,8 +1,10 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { Icon } from "../components/Icon.jsx";
 import { Leds } from "../components/Leds.jsx";
+import { askConfirm } from "../components/Dialogs.jsx";
 import {
-  clearWireLog, connection, deviceList, devices, mock, ping, powerOff, pressButton, refresh, requestLogs, toast, wireLog,
+  clearWireLog, connection, deviceList, devices, isCurrent, mock, ping, powerOff, pressButton, refresh, requestInfo,
+  requestLogs, shortRevision, siteRevision, toast, updateDevice, wireLog,
 } from "../store.js";
 
 const time = (at) => new Date(at).toLocaleTimeString([], { hour12: false });
@@ -22,6 +24,7 @@ const report = () => ({
   mode: mock ? "mock" : "pubnub",
   connection: connection.value,
   userAgent: navigator.userAgent,
+  siteRevision,
   devices: Object.fromEntries(deviceList.map(({ id, name }) => {
     const { online, lastSeen, rtt, info, deviceLogs } = devices.value[id];
     return [id, { name, online, lastSeen, rtt, info, deviceLogs }];
@@ -31,6 +34,11 @@ const report = () => ({
 
 export const Diagnostics = () => {
   const [filter, setFilter] = useState("all");
+  useEffect(() => { deviceList.forEach(({ id }) => requestInfo(id)); }, []);
+  const update = async (id, name) => {
+    if (await askConfirm(`Update ${name}'s device?`, "It will download the latest release and restart, which takes a few minutes.", "Update"))
+      updateDevice(id);
+  };
   const entries = wireLog.value.filter((e) => filter === "all" || e.device === filter).slice().reverse();
   const copy = async () => {
     await navigator.clipboard.writeText(JSON.stringify(report(), null, 2));
@@ -49,6 +57,7 @@ export const Diagnostics = () => {
       </div>
       <p class="muted">
         Connection: <strong>{connection.value}</strong> · Mode: <strong>{mock ? "demo (simulated devices)" : "PubNub"}</strong>
+        · Website version: <code>{shortRevision(siteRevision)}</code>
       </p>
 
       <div class="cards">
@@ -63,11 +72,22 @@ export const Diagnostics = () => {
                 <dt>Last heard</dt><dd>{ago(d.lastSeen)}</dd>
                 <dt>Round trip</dt><dd>{d.rtt ? `${d.rtt} ms` : "–"}</dd>
                 <dt>Uptime</dt><dd>{d.info?.uptime != null ? `${d.info.uptime}s` : "–"}</dd>
+                <dt>Version</dt>
+                <dd>
+                  <code>{shortRevision(d.info?.revision)}</code>{" "}
+                  {d.updating
+                    ? <span class="tag">Updating…</span>
+                    : isCurrent(id) === true ? <span class="tag">Up to date</span>
+                      : isCurrent(id) === false && <span class="tag accent">Out of date</span>}
+                </dd>
               </dl>
               <div class="actions">
                 <button class="btn small" onClick={() => ping(id)}>Ping</button>
                 <button class="btn small" onClick={() => refresh(id)}>Reload presets</button>
                 <button class="btn small" onClick={() => requestLogs(id)}>Device log</button>
+                {isCurrent(id) === false && !d.updating && (
+                  <button class="btn small primary" onClick={() => update(id, name)}>Update</button>
+                )}
               </div>
               <div class="actions buttons" role="group" aria-label={`${name} buttons`}>
                 {["A", "B", "C", "D", "E"].map((b) => (
