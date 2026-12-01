@@ -25,6 +25,13 @@ describe("seasons", () => {
     expect(on(2026, 12, 27)).toEqual([]);
   });
 
+  it("runs New Year from December 28 through January 2, across the year boundary", () => {
+    expect(on(2026, 12, 27)).toEqual([]);
+    expect(on(2026, 12, 28)).toEqual(["newyear"]);
+    expect(on(2027, 1, 2)).toEqual(["newyear"]);
+    expect(on(2027, 1, 3)).toEqual([]);
+  });
+
   it("allows windows to overlap", () => {
     // Early Diwali (2028: Oct 15–20) never overlaps defaults, so test with custom seasons.
     const a = { id: "a", windows: (y) => [[new Date(y, 0, 1), new Date(y, 0, 10)]] };

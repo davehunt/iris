@@ -16,6 +16,11 @@ export const SEASONS = [
   { id: "valentines", windows: (y) => [[day(y, 1, 7), day(y, 1, 15)]] },
   { id: "xmas", windows: (y) => [[day(y, 11, 1), day(y, 11, 27)]] },
   {
+    // 28 December to 2 January, so the window spans the year boundary.
+    id: "newyear",
+    windows: (y) => [[day(y - 1, 11, 28), day(y, 0, 3)], [day(y, 11, 28), day(y + 1, 0, 3)]],
+  },
+  {
     id: "diwali",
     windows: (y) => (LAKSHMI_PUJA[y]
       ? [[day(y, LAKSHMI_PUJA[y][0], LAKSHMI_PUJA[y][1] - 2),

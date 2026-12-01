@@ -149,7 +149,7 @@ const christmasPixel = (pixel, fade = 1) => [
     ...pixel.slice(0, 3).map(roundChannel),
     Math.round(clamp(pixel[3] * fade, 0, 0.3) * 1000) / 1000,
 ];
-const christmasFade = (t) => clamp(Math.min(t, 60 - t) / 1.5);
+const christmasFade = (t, duration = 60) => clamp(Math.min(t, duration - t) / 1.5);
 
 const candyCaneFrame = (t) => Array.from({ length: 8 }, (_, i) => {
     // Two red and two white LEDs per stripe cycle, drifting one LED every 1.2s.
@@ -224,6 +224,70 @@ const adventFrame = (day, t) => {
     });
 };
 
+// New Year effects. Same hash-based randomness as above; keep these in step with iris.py.
+const NEW_YEAR_COLOURS = [
+    [255, 40, 60], [255, 170, 30], [60, 220, 120],
+    [40, 150, 255], [190, 70, 255], [255, 255, 255],
+];
+
+const fireworksFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const period = 2.2;
+    const cycle = Math.floor(t / period);
+    const age = t - cycle * period;
+    const centre = 1.5 + hash(cycle * 7 + 500) * 5;
+    const colour = NEW_YEAR_COLOURS[Math.floor(hash(cycle * 11 + 600) * 5)];
+    const distance = Math.abs(i - centre);
+    const ring = Math.exp(-((distance - age * 4) ** 2) / 0.5) * clamp(1 - age / 1.6);
+    const core = Math.exp(-age * age / 0.01) * Math.exp(-distance * distance / 1.5);
+    const pixel = mix([10, 15, 40, 0.03], [...colour, 0.28], clamp(ring));
+    return christmasPixel(mix(pixel, [255, 255, 255, 0.3], core), christmasFade(t));
+});
+
+// Ten seconds of LEDs going out one by one, then a golden midnight flash.
+const COUNTDOWN_DURATION = 20;
+const countdownFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    let pixel;
+    if (t < 10) {
+        const level = clamp(((8 - i) * 1.25 - t) / 0.3);
+        pixel = mix([20, 25, 60, 0.03], [190, 215, 255, 0.22], level);
+    } else {
+        const age = t - 10;
+        let glow = [255, 175, 40, 0.06 + 0.2 * clamp(1 - age / 8)];
+        const period = 0.9 + hash(i + 700) * 0.8;
+        const cycle = Math.floor(age / period);
+        if (hash(i * 13 + cycle + 800) > 0.5) {
+            const spark = Math.exp(-((age / period - cycle - 0.2) ** 2) / 0.01);
+            glow = mix(glow, [255, 255, 255, 0.3], spark);
+        }
+        pixel = mix(glow, [255, 255, 255, 0.3], Math.exp(-age * age / 0.4));
+    }
+    return christmasPixel(pixel, christmasFade(t, COUNTDOWN_DURATION));
+});
+
+const BUBBLES = Array.from({ length: 6 }, (_, k) => [
+    hash(k + 900) * 8, 0.8 + hash(k + 910) * 1.2, 0.12 + hash(k + 920) * 0.15,
+]);
+const champagneFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const swell = (1 + Math.sin(t * 0.7 + i * 0.5)) / 2;
+    let pixel = mix([200, 110, 15, 0.04], [255, 170, 40, 0.1], swell);
+    BUBBLES.forEach(([start, speed, brightness], k) => {
+        let distance = Math.abs(i - (start + speed * t) % 8);
+        distance = Math.min(distance, 8 - distance);
+        const shimmer = 0.7 + 0.3 * Math.sin(t * 5 + k);
+        pixel = mix(pixel, [255, 240, 200, brightness * shimmer], Math.exp(-distance * distance / 0.15));
+    });
+    return christmasPixel(pixel, christmasFade(t));
+});
+
+const confettiFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const period = 0.4 + hash(i + 1300) * 0.5;
+    const cycle = Math.floor(t / period);
+    const phase = t / period - cycle;
+    const colour = NEW_YEAR_COLOURS[Math.floor(hash(i * 29 + cycle + 1400) * 6)];
+    const on = clamp(phase / 0.1) * (1 - phase);
+    return christmasPixel(mix([10, 10, 20, 0.03], [...colour, 0.25], on), christmasFade(t));
+});
+
 const SPECIAL_PRESETS = [
     { id: "rainbow", emoji: "🌈", name: "Rainbow", duration: 30,
         create: (epoch = 0) => (t) => rainbowFrame(epoch + t) },
@@ -243,6 +307,14 @@ const SPECIAL_PRESETS = [
             const day = adventDay(new Date());
             return (t) => adventFrame(day, t);
         } },
+    { id: "fireworks", emoji: "🎆", name: "Fireworks", duration: 60,
+        create: () => fireworksFrame },
+    { id: "countdown", emoji: "🕛", name: "Countdown", duration: COUNTDOWN_DURATION,
+        create: () => countdownFrame },
+    { id: "champagne", emoji: "🥂", name: "Champagne", duration: 60,
+        create: () => champagneFrame },
+    { id: "confetti", emoji: "🎊", name: "Confetti", duration: 60,
+        create: () => confettiFrame },
     { id: "diwali", emoji: "🪔", name: "Diwali", duration: 60, staysLit: true,
         create: () => {
             const celebration = new DiwaliPreview();
