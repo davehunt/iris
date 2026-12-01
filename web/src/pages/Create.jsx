@@ -21,26 +21,31 @@ export const Create = () => {
   const [targets, setTargets] = useState(deviceList.map((d) => d.id));
   const [live, setLive] = useState(true);
   const [submitted, setSubmitted] = useState(false);
-  const snapshot = useRef(devices.peek()[me.peek()].pixels);
-  const touched = useRef(false);
+  const [previewId, setPreviewId] = useState(target.peek());
 
   useEffect(() => { draft.value = undefined; }, []);
 
-  // Preview on the local device while editing; restore what it was showing when leaving.
+  // Preview on the chosen device while editing; restore what it was showing when switching or leaving.
+  // Declared before the send effect so the snapshot is taken before any preview is sent.
+  const touched = useRef(false);
+  useEffect(() => {
+    if (!live) return undefined;
+    const before = devices.peek()[previewId].pixels;
+    touched.current = false;
+    return () => {
+      if (!touched.current) return;
+      const wasOff = before.every((p) => p[3] === 0 || p.slice(0, 3).every((c) => c === 0));
+      send(previewId, wasOff ? { command: "clearPixels" } : { command: "setPixels", pixels: before });
+    };
+  }, [live, previewId]);
   useEffect(() => {
     if (!live) return undefined;
     const timer = setTimeout(() => {
       touched.current = true;
-      send(me.value, { command: "setPixels", pixels });
+      send(previewId, { command: "setPixels", pixels });
     }, 150);
     return () => clearTimeout(timer);
-  }, [pixels, live]);
-  useEffect(() => () => {
-    if (!touched.current) return;
-    const before = snapshot.current;
-    const wasOff = before.every((p) => p[3] === 0 || p.slice(0, 3).every((c) => c === 0));
-    send(me.value, wasOff ? { command: "clearPixels" } : { command: "setPixels", pixels: before });
-  }, []);
+  }, [pixels, live, previewId]);
 
   const existing = useMemo(
     () => (devices.value[target.value].presets ?? []).map((p) => p.name),
@@ -119,10 +124,15 @@ export const Create = () => {
             <button key={name} class="btn small" onClick={run}>{name}</button>
           ))}
         </div>
-        <label class="check">
-          <input type="checkbox" checked={live} onChange={(e) => setLive(e.currentTarget.checked)} />
-          Live preview on {nameOf(me.value)}'s device
-        </label>
+        <div class="row">
+          <label class="check">
+            <input type="checkbox" checked={live} onChange={(e) => setLive(e.currentTarget.checked)} />
+            Live preview on
+          </label>
+          <select aria-label="Preview device" value={previewId} onChange={(e) => setPreviewId(e.currentTarget.value)}>
+            {deviceList.map((d) => <option key={d.id} value={d.id}>{d.name}'s device</option>)}
+          </select>
+        </div>
       </section>
 
       <form class="details" onSubmit={save} noValidate>

@@ -1,6 +1,8 @@
 import { SPECIAL_PRESETS, effectById } from "../effects.js";
 import { offFrame } from "../pixels.js";
 
+const STALE_REVISION = "a1b2c3d4e5f6a7b8c9d0a1b2c3d4e5f6a7b8c9d0";
+
 const dim = (rgb, b = 0.1) => Array.from({ length: 8 }, () => [...rgb, b]);
 const DEFAULTS = [
   { name: "🩷", pixels: dim([247, 0, 162]), default: true },
@@ -10,10 +12,12 @@ const DEFAULTS = [
 ];
 
 // Two in-memory devices that answer the same commands as src/iris.py.
-export const createMockTransport = (devices, { latency = 40, effectScale = 1 } = {}) => {
+export const createMockTransport = (devices, { latency = 40, effectScale = 1, revision = "" } = {}) => {
   let listener = () => {};
-  const state = Object.fromEntries(devices.map((d) => [d.id, {
+  const state = Object.fromEntries(devices.map((d, i) => [d.id, {
     pixels: offFrame(), custom: [], effect: undefined, started: Date.now(), logs: [],
+    // The second device starts behind so the update flow can be tried in demo mode.
+    revision: i === 0 || !revision ? revision : STALE_REVISION,
   }]));
   const partnerOf = (id) => devices.find((d) => d.id !== id)?.id;
   const reply = (id, message) => setTimeout(() => listener(id, message), latency);
@@ -22,6 +26,9 @@ export const createMockTransport = (devices, { latency = 40, effectScale = 1 } =
     entries.push(`${new Date().toISOString()}:INFO:${text}`);
     if (entries.length > 200) entries.shift();
   };
+  const info = (device) => ({
+    uptime: Math.round((Date.now() - device.started) / 1000), revision: device.revision, mock: true,
+  });
   const setPixels = (id, pixels) => {
     state[id].pixels = pixels;
     reply(id, { pixels });
@@ -71,8 +78,14 @@ export const createMockTransport = (devices, { latency = 40, effectScale = 1 } =
       case "getLogs":
         return reply(id, {
           logs: device.logs.slice(-100),
-          info: { uptime: Math.round((Date.now() - device.started) / 1000), mock: true },
+          info: info(device),
         });
+      case "getInfo":
+        return reply(id, { info: info(device) });
+      case "update":
+        reply(id, { update: "started" });
+        setTimeout(() => { device.revision = revision; reply(id, { info: info(device) }); }, 1500);
+        return undefined;
       case "pressButton": {
         const effect = effectById(message.button);
         if (effect) return runEffect(id, effect);

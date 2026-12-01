@@ -18,7 +18,7 @@ export const partnerOf = (id) => deviceList.find((d) => d.id !== id)?.id;
 
 const emptyDevice = () => ({
   pixels: offFrame(), presets: undefined, lastSeen: undefined, online: undefined,
-  rtt: undefined, info: undefined, deviceLogs: undefined,
+  rtt: undefined, info: undefined, deviceLogs: undefined, updating: false,
 });
 
 export const devices = signal(Object.fromEntries(deviceList.map((d) => [d.id, emptyDevice()])));
@@ -72,7 +72,13 @@ const onMessage = (publisher, message) => {
   if (sentAt) { patch.rtt = Date.now() - sentAt; pending.delete(publisher); }
   if (message.pixels) patch.pixels = message.pixels;
   if (message.presets) patch.presets = message.presets;
-  if (message.logs) { patch.deviceLogs = message.logs; patch.info = message.info; }
+  if (message.logs) patch.deviceLogs = message.logs;
+  if (message.info) patch.info = message.info;
+  if (message.info?.revision && message.info.revision === siteRevision) patch.updating = false;
+  if (message.update === "unavailable") {
+    patch.updating = false;
+    toast(`${nameOf(publisher)} can't update itself yet`, "error");
+  }
   patchDevice(publisher, patch);
 };
 
@@ -99,12 +105,36 @@ export const refresh = (deviceId) => {
 };
 
 export const requestLogs = (deviceId) => send(deviceId, { command: "getLogs" });
+export const requestInfo = (deviceId) => send(deviceId, { command: "getInfo" });
+
+export const siteRevision = typeof __IRIS_REVISION__ === "string" ? __IRIS_REVISION__ : "";
+export const shortRevision = (revision) => (revision ? revision.slice(0, 7) : "–");
+// undefined until the device has reported a revision (or the site doesn't know its own).
+export const isCurrent = (deviceId) => {
+  const revision = devices.value[deviceId].info?.revision;
+  return revision && siteRevision ? revision === siteRevision : undefined;
+};
+
+// The device restarts to update, so poll for its new revision for a few minutes.
+export const updateDevice = (deviceId) => {
+  patchDevice(deviceId, { updating: true });
+  send(deviceId, { command: "update" });
+  let tries = 0;
+  const timer = setInterval(() => {
+    if (isCurrent(deviceId) || ++tries > 30) {
+      clearInterval(timer);
+      patchDevice(deviceId, { updating: false });
+      return;
+    }
+    requestInfo(deviceId);
+  }, 10000);
+};
 
 let started = false;
 export const start = async () => {
   if (started) return;
   started = true;
-  transport = mock ? createMockTransport(deviceList) : createPubNubTransport(config);
+  transport = mock ? createMockTransport(deviceList, { revision: siteRevision }) : createPubNubTransport(config);
   try {
     await transport.connect(onMessage, (category) => {
       connection.value = category === "PNConnectedCategory" ? "connected"

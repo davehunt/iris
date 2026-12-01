@@ -6,8 +6,10 @@ import json
 import logging
 import math
 import random
+import subprocess
 import threading
 import time
+from pathlib import Path
 
 import blinkt
 import buttonshim
@@ -36,6 +38,23 @@ class RecentLogHandler(logging.Handler):
 recent_logs = RecentLogHandler()
 recent_logs.setFormatter(logging.Formatter(LOG_FORMAT))
 started_at = time.time()
+
+
+def read_revision():
+    """The Git commit this code is running, or None outside a checkout."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(Path(__file__).resolve().parent), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() or None if result.returncode == 0 else None
+
+
+revision = read_revision()
 
 logging.basicConfig(
     level=logging.INFO,
@@ -762,13 +781,32 @@ def send_presets():
     publish_message({"presets": pm.presets})
 
 
+def device_info():
+    return {"uptime": round(time.time() - started_at), "revision": revision}
+
+
+def send_info():
+    publish_message({"info": device_info()})
+
+
 def send_logs():
-    publish_message(
-        {
-            "logs": list(recent_logs.lines)[-100:],
-            "info": {"uptime": round(time.time() - started_at)},
-        }
-    )
+    publish_message({"logs": list(recent_logs.lines)[-100:], "info": device_info()})
+
+
+def start_update():
+    """Ask systemd to run the managed updater; it needs a sudoers rule (see docs)."""
+    try:
+        subprocess.run(
+            ["sudo", "-n", "systemctl", "start", "--no-block", "iris-update.service"],
+            check=True,
+            capture_output=True,
+            timeout=15,
+        )
+        status = "started"
+    except (OSError, subprocess.SubprocessError) as error:
+        logging.error(f"update failed to start: {error}")
+        status = "unavailable"
+    publish_message({"update": status})
 
 
 def send_pixels(channel=None):
@@ -842,6 +880,10 @@ class MySubscribeCallback(SubscribeCallback):
             send_presets()
         elif command == "getLogs":
             send_logs()
+        elif command == "getInfo":
+            send_info()
+        elif command == "update":
+            start_update()
         elif command == "savePreset":
             pm.add(
                 message.message["name"],

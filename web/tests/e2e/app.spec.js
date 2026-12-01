@@ -18,7 +18,7 @@ test("in-season presets are shown on their dates (Thanksgiving)", async ({ page 
 test("selecting the other device switches the destination", async ({ page }) => {
   await open(page);
   await page.getByRole("radio", { name: /Alex/ }).click();
-  await expect(page.getByRole("heading", { name: "Send to Alex" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Presets for Alex" })).toBeVisible();
 });
 
 test("sending a preset updates the target's live LEDs", async ({ page }) => {
@@ -57,9 +57,10 @@ test("create page validates strict emoji + name, and saves to both devices", asy
   await expect(page.getByRole("button", { name: /^Send .*Sunrise to Sam/ })).toBeVisible();
 });
 
-test("create page live-previews on my device and restores it on leave", async ({ page }) => {
+test("create page live-previews on the selected device and restores it on leave", async ({ page }) => {
   await open(page);
   await page.getByRole("link", { name: "New preset" }).click();
+  await page.getByLabel("Preview device").selectOption("alex-pi");
   await page.getByLabel(/Brightness/).fill("9");
   await expect.poll(() => page.evaluate(() => globalThis.__irisMock.state["alex-pi"].pixels[0][3])).toBe(0.9);
   await page.getByRole("link", { name: "Back" }).click();
@@ -82,7 +83,7 @@ test("theme toggle switches and logo returns home", async ({ page }) => {
   await page.getByRole("button", { name: "Light mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.getByRole("button", { name: "Iris" }).click();
-  await expect(page.getByRole("heading", { name: "Send to Sam" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Presets for Sam" })).toBeVisible();
 });
 
 test("power button turns a device off", async ({ page }) => {
@@ -110,6 +111,15 @@ test("diagnostics fetch device log", async ({ page }) => {
   await open(page, "/?mock#/diagnostics");
   await page.getByRole("button", { name: "Device log" }).first().click();
   await expect(page.locator("pre.log").first()).toContainText("getLogs");
+});
+
+test("diagnostics offers an update for an out-of-date device", async ({ page }) => {
+  await open(page, "/?mock#/diagnostics");
+  const card = page.locator(".card", { hasText: "Sam" }).first();
+  await expect(page.getByText("Update available")).toHaveCount(1);
+  await card.getByRole("button", { name: "Update available" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Update" }).click();
+  await expect(page.getByText("Update available")).toHaveCount(0);
 });
 
 for (const scheme of ["light", "dark"]) {
