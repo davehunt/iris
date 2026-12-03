@@ -15,7 +15,7 @@ const SWATCHES = [
   { label: "Blue", rgb: [4, 50, 255] },
 ];
 
-const BRIGHTNESS = Array.from({ length: 10 }, (_, i) => (i + 1) / 10);
+const BRIGHTNESS = Array.from({ length: 11 }, (_, i) => i / 10);
 
 const sendSwatch = (id, { rgb }, brightness) => send(id, {
   command: "setPixels", pixels: Array.from({ length: 8 }, () => [...rgb, brightness]),
@@ -25,6 +25,7 @@ export const Calibration = ({ id, name, info }) => {
   const saved = info?.calibration;
   const [gains, setGains] = useState(saved);
   const [brightness, setBrightness] = useState(0.2);
+  const [swatch, setSwatch] = useState(null);
   useEffect(() => { setGains(saved); }, [saved?.red, saved?.green, saved?.blue]);
 
   if (!gains) {
@@ -37,7 +38,7 @@ export const Calibration = ({ id, name, info }) => {
     <details class="calibration">
       <summary>LED calibration</summary>
       <p class="muted small-text">
-        Scales each colour channel on {name}'s LEDs, leaving presets as authored. Pick a test brightness and send a swatch,
+        Scales each colour channel on {name}'s LEDs, leaving presets as authored. Send a swatch, then change the test brightness or
         adjust until it looks right, then try the others.
       </p>
       {CHANNELS.map((channel) => (
@@ -54,13 +55,17 @@ export const Calibration = ({ id, name, info }) => {
         <span>Bright</span>
         <input type="range" min="0" max={BRIGHTNESS.length - 1} step="1"
           value={BRIGHTNESS.indexOf(brightness)} aria-label={`${name} test brightness`}
-          onInput={(e) => setBrightness(BRIGHTNESS[Number(e.currentTarget.value)])} />
+          onInput={(e) => {
+            const next = BRIGHTNESS[Number(e.currentTarget.value)];
+            setBrightness(next);
+            if (swatch) sendSwatch(id, swatch, next);
+          }} />
         <output>{Math.round(brightness * 100)}%</output>
       </label>
       <div class="actions swatches" role="group" aria-label={`${name} test colours`}>
         {SWATCHES.map((swatch) => (
           <button key={swatch.label} class="btn small" aria-label={`Send ${swatch.label} test colour to ${name}`}
-            onClick={() => sendSwatch(id, swatch, brightness)}>
+            onClick={() => { setSwatch(swatch); sendSwatch(id, swatch, brightness); }}>
             <span class="swatch-dot" style={{ background: `rgb(${swatch.rgb.join(",")})` }} aria-hidden="true" />
             {swatch.label}
           </button>
