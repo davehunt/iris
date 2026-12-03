@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { Icon } from "../components/Icon.jsx";
 import { Leds } from "../components/Leds.jsx";
+import { Calibration } from "../components/Calibration.jsx";
 import { askConfirm } from "../components/Dialogs.jsx";
 import {
   clearWireLog, connection, deviceList, devices, isCurrent, mock, ping, powerOff, pressButton, refresh, requestInfo,
@@ -93,6 +94,7 @@ export const Diagnostics = () => {
                     aria-label={`Press ${b} on ${name}`} onClick={() => (b === "E" ? powerOff(id) : pressButton(id, b))}>{b}</button>
                 ))}
               </div>
+              <Calibration id={id} name={name} info={d.info} />
               {d.deviceLogs && <pre class="log" aria-label={`${name} device log`}>{d.deviceLogs.join("\n") || "(empty)"}</pre>}
             </section>
           );
