@@ -7,75 +7,6 @@ const roundChannel = (value) => {
     return value - lower === 0.5 ? lower + lower % 2 : Math.round(value);
 };
 
-class DiwaliPreview {
-    constructor(random = Math.random) {
-        this.duration = 60;
-        this.lampColours = [
-            [255, 110, 20], [255, 147, 41], [255, 183, 76], [255, 147, 41],
-            [255, 147, 41], [255, 183, 76], [255, 147, 41], [255, 110, 20],
-        ];
-        this.rangoliColours = [[255, 0, 144], [0, 206, 190], [148, 0, 211], [255, 183, 76]];
-        const sparkleColours = [[255, 0, 144], [0, 206, 190], [148, 0, 211], [0, 230, 90]];
-        this.flicker = this.lampColours.map(() => [
-            random() * 2 * Math.PI, random() * 2 * Math.PI,
-            1.3 + random() * 0.8, 2.9 + random() * 1.4,
-        ]);
-        this.bursts = Array.from({ length: 3 }, (_, k) => [
-            30.5 + k * 1.8, sparkleColours[Math.floor(random() * sparkleColours.length)],
-        ]);
-    }
-
-    envelope(t, start, end) {
-        return t >= start && t <= end ? clamp(Math.min(t - start, end - t)) : 0;
-    }
-
-    lamp(i, t) {
-        const [p1, p2, w1, w2] = this.flicker[i];
-        const wave = 0.3 * Math.sin(w1 * t + p1) + 0.2 * Math.sin(w2 * t + p2);
-        const level = 0.5 + wave * clamp((this.duration - t) / 3);
-        const [r, g, b] = this.lampColours[i];
-        return [r, g * (0.85 + 0.15 * level), b, 0.08 + 0.12 * level];
-    }
-
-    rangoli(i, t) {
-        const phase = Math.abs(i - 3.5) - 1.5 * (t - 16);
-        const index = Math.floor(phase);
-        const colours = this.rangoliColours;
-        const modulo = (n) => ((n % colours.length) + colours.length) % colours.length;
-        const colour = mix(colours[modulo(index)], colours[modulo(index + 1)],
-            clamp((phase - index - 0.7) / 0.3));
-        return [...colour, 0.15 + 0.03 * Math.sin(4 * t + i)];
-    }
-
-    sparkle(i, t) {
-        let pixel = [255, 183, 76, 0.08];
-        const distance = Math.abs(i - 3.5) - 0.5;
-        this.bursts.forEach(([start, colour]) => {
-            const age = t - start;
-            if (age < 0 || age >= 1.2)
-                return;
-            const intensity = clamp(1 - Math.abs(distance - age * 5))
-                * (1 - age / 1.2) * clamp(age / 0.15);
-            pixel = mix(pixel, [...colour, 0.28], intensity);
-        });
-        return pixel;
-    }
-
-    frame(t) {
-        return this.lampColours.map((_, i) => {
-            const lit = clamp((t - i * 0.5) / 0.4);
-            if (lit === 0)
-                return [0, 0, 0, 0];
-            let pixel = this.lamp(i, t);
-            pixel[3] *= lit;
-            pixel = mix(pixel, this.rangoli(i, t), this.envelope(t, 16, 24));
-            pixel = mix(pixel, this.sparkle(i, t), this.envelope(t, 30, 36));
-            return [...pixel.slice(0, 3).map(roundChannel),
-                Math.round(clamp(pixel[3], 0, 0.3) * 1000) / 1000];
-        });
-    }
-}
-
 const marqueeFrame = (pattern, t) => {
     // The Valentine's marquee advances every 0.1s.
     const steps = Math.floor(t * 10) + 1;
@@ -230,17 +161,23 @@ const NEW_YEAR_COLOURS = [
     [40, 150, 255], [190, 70, 255], [255, 255, 255],
 ];
 
-const fireworksFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+// Fireworks share one burst engine with Diwali's bursts: a ring of colour spreading from a
+// launch point (random unless fixed), over a base, with a bright flash at the core.
+const burstFrame = ({ colours, base, flash, centre }) => (t) => Array.from({ length: 8 }, (_, i) => {
     const period = 2.2;
     const cycle = Math.floor(t / period);
     const age = t - cycle * period;
-    const centre = 1.5 + hash(cycle * 7 + 500) * 5;
-    const colour = NEW_YEAR_COLOURS[Math.floor(hash(cycle * 11 + 600) * 5)];
-    const distance = Math.abs(i - centre);
+    const launch = centre === undefined ? 1.5 + hash(cycle * 7 + 500) * 5 : centre;
+    const colour = colours[Math.floor(hash(cycle * 11 + 600) * colours.length)];
+    const distance = Math.abs(i - launch);
     const ring = Math.exp(-((distance - age * 4) ** 2) / 0.5) * clamp(1 - age / 1.6);
     const core = Math.exp(-age * age / 0.01) * Math.exp(-distance * distance / 1.5);
-    const pixel = mix([10, 15, 40, 0.03], [...colour, 0.28], clamp(ring));
-    return christmasPixel(mix(pixel, [255, 255, 255, 0.3], core), christmasFade(t));
+    const pixel = mix(base, [...colour, 0.28], clamp(ring));
+    return christmasPixel(mix(pixel, flash, core), christmasFade(t));
+});
+
+const fireworksFrame = burstFrame({
+    colours: NEW_YEAR_COLOURS.slice(0, 5), base: [10, 15, 40, 0.03], flash: [255, 255, 255, 0.3],
 });
 
 // Ten seconds of LEDs going out one by one, then a golden midnight flash.
@@ -288,12 +225,177 @@ const confettiFrame = (t) => Array.from({ length: 8 }, (_, i) => {
     return christmasPixel(mix([10, 10, 20, 0.03], [...colour, 0.25], on), christmasFade(t));
 });
 
+// Diwali effects and medleys. Keep these in step with iris.py.
+const DIYA_COLOURS = [
+    [255, 110, 20], [255, 147, 41], [255, 183, 76], [255, 147, 41],
+    [255, 147, 41], [255, 183, 76], [255, 147, 41], [255, 110, 20],
+];
+const diyaLights = (duration = 60) => {
+    const frame = (t) => Array.from({ length: 8 }, (_, i) => {
+        const lit = clamp((t - i * 0.5) / 0.4);
+        if (lit === 0) return [0, 0, 0, 0];
+        const p1 = hash(i * 4 + 1000) * 2 * Math.PI;
+        const p2 = hash(i * 4 + 1001) * 2 * Math.PI;
+        const w1 = 1.3 + hash(i * 4 + 1002) * 0.8;
+        const w2 = 2.9 + hash(i * 4 + 1003) * 1.4;
+        const amplitude = clamp((duration - t) / 3);
+        const wave = 0.3 * Math.sin(w1 * t + p1) + 0.2 * Math.sin(w2 * t + p2);
+        const level = 0.5 + wave * amplitude;
+        const [r, g, b] = DIYA_COLOURS[i];
+        return christmasPixel([r, g * (0.85 + 0.15 * level), b, (0.08 + 0.12 * level) * lit]);
+    });
+    return { offset: 0, frame, resting: () => frame(duration) };
+};
+
+const RANGOLI_COLOURS = [[255, 0, 144], [0, 206, 190], [148, 0, 211], [255, 183, 76]];
+const rangoliFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const phase = Math.abs(i - 3.5) - 1.5 * t;
+    const index = Math.floor(phase);
+    const frac = clamp((phase - index - 0.7) / 0.3);
+    const pixel = mix([...RANGOLI_COLOURS[mod(index, 4)], 0],
+        [...RANGOLI_COLOURS[mod(index + 1, 4)], 0], frac);
+    pixel[3] = 0.15 + 0.03 * Math.sin(4 * t + i);
+    return christmasPixel(pixel, christmasFade(t));
+});
+
+const burstsFrame = burstFrame({
+    colours: [[255, 0, 144], [0, 206, 190], [148, 0, 211], [0, 230, 90], [255, 183, 76]],
+    base: [30, 10, 60, 0.04], flash: [255, 183, 76, 0.3], centre: 3.5,
+});
+
+// Valentine's effects. Keep these in step with iris.py.
+const chaseFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const behind = mod(t * 8 / 3 - i, 8);
+    const glow = Math.exp(-behind / 1.6);
+    const drift = (1 + Math.sin(t * 0.3)) / 2;
+    const colour = mix([247, 0, 162, 0.28], [235, 0, 40, 0.28], drift);
+    return christmasPixel(mix([60, 0, 30, 0.03], colour, glow), christmasFade(t));
+});
+
+const heartbeatFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const tau = mod(t, 1.4) - Math.abs(i - 3.5) * 0.05;
+    let pulse = Math.exp(-((tau - 0.1) ** 2) / 0.006);
+    pulse += 0.65 * Math.exp(-((tau - 0.4) ** 2) / 0.01);
+    return christmasPixel(mix([70, 0, 10, 0.04], [255, 10, 50, 0.3], clamp(pulse)), christmasFade(t));
+});
+
+const candlelightFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const p1 = hash(i * 4 + 1500) * 2 * Math.PI;
+    const p2 = hash(i * 4 + 1501) * 2 * Math.PI;
+    const w1 = 1.5 + hash(i * 4 + 1502);
+    const w2 = 3.1 + hash(i * 4 + 1503) * 1.5;
+    const level = 0.5 + 0.3 * Math.sin(w1 * t + p1) + 0.2 * Math.sin(w2 * t + p2);
+    return christmasPixel([255, 40 + 50 * level, 50 + 20 * level, 0.06 + 0.16 * level], christmasFade(t));
+});
+
+const sweetheartsFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const apart = (1 + Math.cos(2 * Math.PI * t / 14)) / 2;
+    const pink = 3.5 - 3 * apart;
+    const red = 3.5 + 3 * apart;
+    let pixel = [40, 0, 25, 0.03];
+    pixel = mix(pixel, [255, 60, 160, 0.25], Math.exp(-((i - pink) ** 2) / 0.5));
+    pixel = mix(pixel, [255, 0, 40, 0.25], Math.exp(-((i - red) ** 2) / 0.5));
+    const merge = clamp(1 - apart * 4) * Math.exp(-((i - 3.5) ** 2) / 3);
+    return christmasPixel(mix(pixel, [255, 120, 170, 0.3], merge), christmasFade(t));
+});
+
+// Thanksgiving effects. Keep these in step with iris.py.
+const LEAF_COLOURS = [[190, 38, 12], [240, 85, 12], [255, 170, 35], [165, 72, 12]];
+const LEAVES = Array.from({ length: 6 }, (_, k) => [
+    hash(k + 2200) * 8, 0.4 + hash(k + 2210) * 0.6,
+    Math.floor(hash(k + 2220) * 4), 0.15 + hash(k + 2230) * 0.1,
+]);
+const leavesFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    let pixel = [60, 25, 5, 0.04];
+    for (const [start, speed, colour, brightness] of LEAVES) {
+        let distance = Math.abs(i - (start + speed * t) % 8);
+        distance = Math.min(distance, 8 - distance);
+        pixel = mix(pixel, [...LEAF_COLOURS[colour], brightness], Math.exp(-distance * distance / 0.4));
+    }
+    return christmasPixel(pixel, christmasFade(t));
+});
+
+const FEATHERS = [[190, 38, 12], [240, 85, 12], [255, 170, 35], [150, 70, 15]];
+const turkeyFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const spread = (1 + Math.sin(2 * Math.PI * t / 9)) / 2;
+    const d = Math.abs(i - 3.5) / 3.5;
+    const on = clamp((0.25 + 0.75 * spread - d) / 0.2);
+    const colour = FEATHERS[Math.min(3, Math.floor(d * 4))];
+    return christmasPixel(mix([40, 15, 5, 0.03], [...colour, 0.22], on), christmasFade(t));
+});
+
+const blackFridayFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const phase = mod(t, 3);
+    const pos = phase / 1.2 * 10 - 1;
+    const sweep = phase < 1.2 ? Math.exp(-((i - pos) ** 2) / 0.8) : 0;
+    const flash = Math.exp(-((phase - 2.2) ** 2) / 0.05);
+    const pixel = mix([200, 0, 20, 0.1], [255, 255, 255, 0.28], sweep);
+    return christmasPixel(mix(pixel, [255, 40, 40, 0.3], flash), christmasFade(t));
+});
+
+const gratitudeFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const lit = smooth(clamp((t - 1 - i * 5) / 2));
+    const breath = (1 + Math.sin(t * 0.8 + i * 0.9)) / 2;
+    return christmasPixel(mix([0, 0, 0, 0], [255, 170, 60, 0.12 + 0.06 * breath], lit), christmasFade(t));
+});
+
+// A plain effect as a shuffle segment, run from `offset` so it starts past its own fade-in.
+const segment = (frame, offset = 5) => ({ offset, frame });
+
+// Plays an event's effects in a random order for an hour, crossfading between each.
+// `opening` and `finale` pin the first and last segment; a finale leaves the lights on.
+const shuffle = (effects, seed = Math.floor(Math.random() * (1 << 20)), opening, finale) => {
+    const duration = 3600, length = 45, blend = 3;
+    const sequence = [opening || effects[Math.floor(hash(seed) * effects.length)]];
+    for (let k = 1; k < Math.floor(duration / length); k++) {
+        const options = effects.filter((e) => e !== sequence[sequence.length - 1]);
+        sequence.push(options[Math.floor(hash(seed + k) * options.length)]);
+    }
+    if (finale) sequence[sequence.length - 1] = finale;
+    const start = (k) => Math.max(0, k * length - blend);
+    const segmentFrame = (k, t) => sequence[k].frame(t - start(k) + sequence[k].offset);
+    return (t) => {
+        const last = sequence.length - 1;
+        const k = Math.min(Math.floor(t / length), last);
+        let pixels = segmentFrame(k, t);
+        const blendStart = (k + 1) * length - blend;
+        if (k < last && t >= blendStart) {
+            const amount = smooth(clamp((t - blendStart) / blend));
+            const next = segmentFrame(k + 1, t);
+            pixels = pixels.map((p, i) => mix(p, next[i], amount));
+        }
+        const fade = Math.min(clamp(t / 1.5), finale ? 1 : clamp((duration - t) / 1.5));
+        return pixels.map((p) => christmasPixel(p, fade));
+    };
+};
+
+const diwaliShuffle = (seed) => shuffle(
+    [segment(rangoliFrame), segment(burstsFrame)], seed, diyaLights(45), diyaLights(45));
+const christmasShuffle = (seed) => shuffle([
+    segment(candyCaneFrame), segment(treeFrame),
+    segment(snowfallFrame), segment(fairyLightsFrame)], seed);
+const newYearShuffle = (seed) => shuffle([
+    segment(fireworksFrame), segment(champagneFrame), segment(confettiFrame)], seed);
+const valentinesShuffle = (seed) => shuffle([
+    segment(chaseFrame), segment(heartbeatFrame),
+    segment(candlelightFrame), segment(sweetheartsFrame)], seed);
+const thanksgivingShuffle = (seed) => shuffle([
+    segment(leavesFrame), segment(turkeyFrame),
+    segment(blackFridayFrame), segment(gratitudeFrame, 0)], seed);
+
 const SPECIAL_PRESETS = [
     { id: "rainbow", emoji: "🌈", name: "Rainbow", duration: 30,
         create: (epoch = 0) => (t) => rainbowFrame(epoch + t) },
-    { id: "valentines", emoji: "💝", name: "Valentine's", duration: 10,
-        create: () => (t) => marqueeFrame(
-            [0.1, 0.1, 0.5, 0.5, 0.9, 0.9, 0.5, 0.5].map(b => [247, 0, 162, b]), t) },
+    { id: "valentines", emoji: "💝", name: "Chase", duration: 60,
+        create: () => chaseFrame },
+    { id: "heartbeat", emoji: "❤️", name: "Heartbeat", duration: 60,
+        create: () => heartbeatFrame },
+    { id: "candlelight", emoji: "🕯️", name: "Candlelight", duration: 60,
+        create: () => candlelightFrame },
+    { id: "sweethearts", emoji: "💑", name: "Sweethearts", duration: 60,
+        create: () => sweetheartsFrame },
+    { id: "valentines_shuffle", emoji: "🔀", name: "Valentine's shuffle", duration: 3600,
+        create: () => valentinesShuffle() },
     { id: "candy_cane", emoji: "🍭", name: "Candy cane", duration: 60,
         create: () => candyCaneFrame },
     { id: "xmas_tree", emoji: "🎄", name: "Tree", duration: 60,
@@ -315,11 +417,28 @@ const SPECIAL_PRESETS = [
         create: () => champagneFrame },
     { id: "confetti", emoji: "🎊", name: "Confetti", duration: 60,
         create: () => confettiFrame },
-    { id: "diwali", emoji: "🪔", name: "Diwali", duration: 60, staysLit: true,
-        create: () => {
-            const celebration = new DiwaliPreview();
-            return (t) => celebration.frame(t);
-        } },
+    { id: "diya_lights", emoji: "🪔", name: "Diya lights", duration: 60, staysLit: true,
+        create: () => diyaLights().frame },
+    { id: "rangoli", emoji: "🌸", name: "Rangoli", duration: 60,
+        create: () => rangoliFrame },
+    { id: "bursts", emoji: "🎇", name: "Bursts", duration: 60,
+        create: () => burstsFrame },
+    { id: "diwali_shuffle", emoji: "🔀", name: "Diwali shuffle", duration: 3600, staysLit: true,
+        create: () => diwaliShuffle() },
+    { id: "xmas_shuffle", emoji: "🔀", name: "Christmas shuffle", duration: 3600,
+        create: () => christmasShuffle() },
+    { id: "newyear_shuffle", emoji: "🔀", name: "New Year shuffle", duration: 3600,
+        create: () => newYearShuffle() },
+    { id: "leaves", emoji: "🍁", name: "Falling leaves", duration: 60,
+        create: () => leavesFrame },
+    { id: "turkey", emoji: "🦃", name: "Turkey", duration: 60,
+        create: () => turkeyFrame },
+    { id: "black_friday", emoji: "🛍️", name: "Black Friday", duration: 60,
+        create: () => blackFridayFrame },
+    { id: "gratitude", emoji: "🙏", name: "Gratitude", duration: 60, staysLit: true,
+        create: () => gratitudeFrame },
+    { id: "thanksgiving_shuffle", emoji: "🔀", name: "Thanksgiving shuffle", duration: 3600,
+        create: () => thanksgivingShuffle() },
     { id: "firefox", emoji: "🦊", name: "Firefox", duration: 30,
         create: () => firefoxFrame },
     { id: "thanksgiving", emoji: "🍂", name: "Thanksgiving", duration: 30, staysLit: true,

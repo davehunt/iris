@@ -66,6 +66,29 @@ buttonshim.set_pixel(0, 0, 0)
 buttonshim.set_brightness(0.1)
 button_was_held = False
 
+# Blinkt's green LED is far stronger than a screen's, so authored colours such as orange
+# look yellow-green on the device. Scale each channel at the very last step, leaving the
+# stored and published pixel values as authored.
+CALIBRATION = tuple(
+    config.getfloat("calibration", channel, fallback=default)
+    for channel, default in (("red", 1.0), ("green", 0.3), ("blue", 1.0))
+)
+_show_pixels = blinkt.show
+
+
+def show_calibrated():
+    authored = [list(pixel) for pixel in blinkt.pixels]
+    for pixel in blinkt.pixels:
+        for channel, gain in enumerate(CALIBRATION):
+            pixel[channel] = min(255, round(pixel[channel] * gain))
+    try:
+        _show_pixels()
+    finally:
+        for pixel, original in zip(blinkt.pixels, authored):
+            pixel[:] = original
+
+
+blinkt.show = show_calibrated
 blinkt.clear()
 blinkt.show()
 
@@ -215,10 +238,6 @@ def press_button(button):
         button_was_held = False
     elif button == "rainbow":
         rainbow()
-    elif button == "valentines":
-        valentines()
-    elif button == "diwali":
-        start_effect(run_diwali)
     elif button == "firefox":
         start_effect(run_firefox)
     elif button == "thanksgiving":
@@ -267,127 +286,6 @@ def _clamp(value, low=0.0, high=1.0):
 
 def _mix(a, b, amount):
     return [a[i] + (b[i] - a[i]) * amount for i in range(4)]
-
-
-class DiwaliCelebration:
-    """Deterministic frames for the Diwali celebration.
-
-    Diyas light one by one and flicker gently, a rangoli shimmer moves outward
-    from the centre, festival sparkles burst over gold, then the diyas settle.
-    """
-
-    duration = 60.0
-    max_brightness = 0.3
-    lamp_brightness = (0.08, 0.2)
-    lamp_colours = [
-        (255, 110, 20),
-        (255, 147, 41),
-        (255, 183, 76),
-        (255, 147, 41),
-        (255, 147, 41),
-        (255, 183, 76),
-        (255, 147, 41),
-        (255, 110, 20),
-    ]
-    rangoli_colours = [(255, 0, 144), (0, 206, 190), (148, 0, 211), (255, 183, 76)]
-    sparkle_colours = [(255, 0, 144), (0, 206, 190), (148, 0, 211), (0, 230, 90)]
-    gold = (255, 183, 76)
-    light_interval = 0.5
-    light_fade = 0.4
-    rangoli = (16.0, 24.0)
-    rangoli_speed = 1.5
-    sparkles = (30.0, 36.0)
-    transition = 1.0
-    settle = 3.0
-    burst_length = 1.2
-    burst_speed = 5.0
-
-    def __init__(self, seed=None):
-        rng = random.Random(seed)
-        self.num_pixels = len(self.lamp_colours)
-        self.centre = (self.num_pixels - 1) / 2
-        self.flicker = [
-            (
-                rng.uniform(0, math.tau),
-                rng.uniform(0, math.tau),
-                rng.uniform(1.3, 2.1),
-                rng.uniform(2.9, 4.3),
-            )
-            for _ in range(self.num_pixels)
-        ]
-        start = self.sparkles[0] + 0.5
-        self.bursts = [
-            (start + k * 1.8, rng.choice(self.sparkle_colours)) for k in range(3)
-        ]
-
-    def _envelope(self, t, window):
-        start, end = window
-        if not start <= t <= end:
-            return 0.0
-        return _clamp(min(t - start, end - t) / self.transition)
-
-    def _lamp(self, i, t):
-        p1, p2, w1, w2 = self.flicker[i]
-        amplitude = _clamp((self.duration - t) / self.settle)
-        wave = 0.3 * math.sin(w1 * t + p1) + 0.2 * math.sin(w2 * t + p2)
-        level = 0.5 + wave * amplitude
-        low, high = self.lamp_brightness
-        r, g, b = self.lamp_colours[i]
-        return [r, g * (0.85 + 0.15 * level), b, low + (high - low) * level]
-
-    def _rangoli(self, i, t):
-        phase = abs(i - self.centre) - self.rangoli_speed * (t - self.rangoli[0])
-        index = math.floor(phase)
-        frac = _clamp((phase - index - 0.7) / 0.3)
-        colours = self.rangoli_colours
-        a = colours[index % len(colours)]
-        b = colours[(index + 1) % len(colours)]
-        colour = [a[c] + (b[c] - a[c]) * frac for c in range(3)]
-        return colour + [0.15 + 0.03 * math.sin(4 * t + i)]
-
-    def _sparkle(self, i, t):
-        pixel = list(self.gold) + [0.08]
-        distance = abs(i - self.centre) - 0.5
-        for start, colour in self.bursts:
-            age = t - start
-            if not 0 <= age < self.burst_length:
-                continue
-            ring = _clamp(1 - abs(distance - age * self.burst_speed))
-            fade = 1 - age / self.burst_length
-            intensity = ring * fade * _clamp(age / 0.15)
-            pixel = _mix(pixel, list(colour) + [0.28], intensity)
-        return pixel
-
-    def frame(self, t):
-        pixels = []
-        for i in range(self.num_pixels):
-            lit = _clamp((t - i * self.light_interval) / self.light_fade)
-            if lit == 0:
-                pixels.append([0, 0, 0, 0.0])
-                continue
-            pixel = self._lamp(i, t)
-            pixel[3] *= lit
-            if (amount := self._envelope(t, self.rangoli)) > 0:
-                pixel = _mix(pixel, self._rangoli(i, t), amount)
-            if (amount := self._envelope(t, self.sparkles)) > 0:
-                pixel = _mix(pixel, self._sparkle(i, t), amount)
-            r, g, b, brightness = pixel
-            pixels.append(
-                [
-                    round(r),
-                    round(g),
-                    round(b),
-                    round(_clamp(brightness, 0, self.max_brightness), 3),
-                ]
-            )
-        return pixels
-
-    def resting_frame(self):
-        return self.frame(self.duration)
-
-
-DIWALI_FRAME_DELAY = 0.05
-DIWALI_PUBLISH_INTERVAL = 0.5
 
 
 class FirefoxOrbit:
@@ -480,13 +378,6 @@ def run_animation(stop_event, celebration, frame_delay, publish_interval):
         send_pixels()
 
 
-def run_diwali(stop_event, celebration=None):
-    run_animation(
-        stop_event, celebration or DiwaliCelebration(),
-        DIWALI_FRAME_DELAY, DIWALI_PUBLISH_INTERVAL,
-    )
-
-
 def run_firefox(stop_event, orbit=None):
     run_animation(
         stop_event, orbit or FirefoxOrbit(),
@@ -519,6 +410,8 @@ class ChristmasEffect:
 
     duration = 60.0
     max_brightness = 0.3
+    # Shuffles run an effect from this far in, past its own fade-in.
+    shuffle_offset = 5.0
 
     def fade(self, t):
         return _clamp(min(t, self.duration - t) / 1.5)
@@ -641,17 +534,23 @@ class Fireworks(ChristmasEffect):
     """Bursts that flare white, then spread in a colour along the strip and fade."""
 
     period = 2.2
+    colours = NEW_YEAR_COLOURS[:5]
+    base = [10, 15, 40, 0.03]
+    core_colour = [255, 255, 255, 0.3]
+    centre = None  # a fixed launch point, or None for a random one each burst
 
     def led(self, i, t):
         cycle = math.floor(t / self.period)
         age = t - cycle * self.period
-        centre = 1.5 + _hash(cycle * 7 + 500) * 5
-        colour = NEW_YEAR_COLOURS[math.floor(_hash(cycle * 11 + 600) * 5)]
+        centre = self.centre
+        if centre is None:
+            centre = 1.5 + _hash(cycle * 7 + 500) * 5
+        colour = self.colours[math.floor(_hash(cycle * 11 + 600) * len(self.colours))]
         distance = abs(i - centre)
         ring = math.exp(-((distance - age * 4) ** 2) / 0.5) * _clamp(1 - age / 1.6)
         core = math.exp(-age * age / 0.01) * math.exp(-distance * distance / 1.5)
-        pixel = _mix([10, 15, 40, 0.03], colour + [0.28], _clamp(ring))
-        return _mix(pixel, [255, 255, 255, 0.3], core)
+        pixel = _mix(self.base, colour + [0.28], _clamp(ring))
+        return _mix(pixel, self.core_colour, core)
 
 
 class Countdown(ChristmasEffect):
@@ -708,6 +607,257 @@ class Confetti(ChristmasEffect):
         return _mix([10, 10, 20, 0.03], colour + [0.25], on)
 
 
+class DiyaLights(ChristmasEffect):
+    """Eight diyas light one by one, then flicker gently and settle to a steady glow."""
+
+    shuffle_offset = 0.0
+    settle = 3.0
+    colours = [
+        [255, 110, 20], [255, 147, 41], [255, 183, 76], [255, 147, 41],
+        [255, 147, 41], [255, 183, 76], [255, 147, 41], [255, 110, 20],
+    ]
+
+    def __init__(self, duration=60.0):
+        self.duration = duration
+
+    def led(self, i, t):
+        lit = _clamp((t - i * 0.5) / 0.4)
+        if lit == 0:
+            return [0, 0, 0, 0.0]
+        p1 = _hash(i * 4 + 1000) * 2 * math.pi
+        p2 = _hash(i * 4 + 1001) * 2 * math.pi
+        w1 = 1.3 + _hash(i * 4 + 1002) * 0.8
+        w2 = 2.9 + _hash(i * 4 + 1003) * 1.4
+        amplitude = _clamp((self.duration - t) / self.settle)
+        wave = 0.3 * math.sin(w1 * t + p1) + 0.2 * math.sin(w2 * t + p2)
+        level = 0.5 + wave * amplitude
+        r, g, b = self.colours[i]
+        return [r, g * (0.85 + 0.15 * level), b, (0.08 + 0.12 * level) * lit]
+
+    def fade(self, t):
+        return 1.0
+
+    def resting_frame(self):
+        return self.frame(self.duration)
+
+
+class Rangoli(ChristmasEffect):
+    """A symmetric magenta, turquoise, violet and gold ripple flowing out from the centre."""
+
+    colours = [[255, 0, 144], [0, 206, 190], [148, 0, 211], [255, 183, 76]]
+
+    def led(self, i, t):
+        phase = abs(i - 3.5) - 1.5 * t
+        index = math.floor(phase)
+        frac = _clamp((phase - index - 0.7) / 0.3)
+        a = self.colours[index % 4] + [0]
+        b = self.colours[(index + 1) % 4] + [0]
+        pixel = _mix(a, b, frac)
+        pixel[3] = 0.15 + 0.03 * math.sin(4 * t + i)
+        return pixel
+
+
+class Bursts(Fireworks):
+    """Fireworks in the Diwali palette, always launching from the centre with a gold flash."""
+
+    colours = [[255, 0, 144], [0, 206, 190], [148, 0, 211], [0, 230, 90], [255, 183, 76]]
+    base = [30, 10, 60, 0.04]
+    core_colour = [255, 183, 76, 0.3]
+    centre = 3.5
+
+
+class Chase(ChristmasEffect):
+    """A pink light chases round the strip trailing a soft glow, drifting towards red."""
+
+    def led(self, i, t):
+        head = t * 8 / 3
+        behind = (head - i) % 8
+        glow = math.exp(-behind / 1.6)
+        drift = (1 + math.sin(t * 0.3)) / 2
+        colour = _mix([247, 0, 162, 0.28], [235, 0, 40, 0.28], drift)
+        return _mix([60, 0, 30, 0.03], colour, glow)
+
+
+class Heartbeat(ChristmasEffect):
+    """A lub-dub pulse that spreads out from the centre of the strip."""
+
+    period = 1.4
+
+    def led(self, i, t):
+        tau = t % self.period - abs(i - 3.5) * 0.05
+        pulse = math.exp(-((tau - 0.1) ** 2) / 0.006)
+        pulse += 0.65 * math.exp(-((tau - 0.4) ** 2) / 0.01)
+        return _mix([70, 0, 10, 0.04], [255, 10, 50, 0.3], _clamp(pulse))
+
+
+class Candlelight(ChristmasEffect):
+    """Rose-gold candle flames flickering independently."""
+
+    def led(self, i, t):
+        p1 = _hash(i * 4 + 1500) * 2 * math.pi
+        p2 = _hash(i * 4 + 1501) * 2 * math.pi
+        w1 = 1.5 + _hash(i * 4 + 1502)
+        w2 = 3.1 + _hash(i * 4 + 1503) * 1.5
+        level = 0.5 + 0.3 * math.sin(w1 * t + p1) + 0.2 * math.sin(w2 * t + p2)
+        return [255, 40 + 50 * level, 50 + 20 * level, 0.06 + 0.16 * level]
+
+
+class Sweethearts(ChristmasEffect):
+    """Two lights, pink and red, drift together, merge in a warm glow, then part."""
+
+    def led(self, i, t):
+        apart = (1 + math.cos(2 * math.pi * t / 14)) / 2
+        pink = 3.5 - 3 * apart
+        red = 3.5 + 3 * apart
+        pixel = [40, 0, 25, 0.03]
+        pixel = _mix(pixel, [255, 60, 160, 0.25], math.exp(-((i - pink) ** 2) / 0.5))
+        pixel = _mix(pixel, [255, 0, 40, 0.25], math.exp(-((i - red) ** 2) / 0.5))
+        merge = _clamp(1 - apart * 4) * math.exp(-((i - 3.5) ** 2) / 3)
+        return _mix(pixel, [255, 120, 170, 0.3], merge)
+
+
+class Leaves(ChristmasEffect):
+    """Autumn leaves drifting along the strip at different speeds."""
+
+    colours = [[190, 38, 12], [240, 85, 12], [255, 170, 35], [165, 72, 12]]
+    leaves = [
+        (_hash(k + 2200) * 8, 0.4 + _hash(k + 2210) * 0.6,
+         math.floor(_hash(k + 2220) * 4), 0.15 + _hash(k + 2230) * 0.1)
+        for k in range(6)
+    ]
+
+    def led(self, i, t):
+        pixel = [60, 25, 5, 0.04]
+        for start, speed, colour, brightness in self.leaves:
+            distance = abs(i - (start + speed * t) % 8)
+            distance = min(distance, 8 - distance)
+            pixel = _mix(
+                pixel, self.colours[colour] + [brightness], math.exp(-distance * distance / 0.4)
+            )
+        return pixel
+
+
+class Gratitude(ChristmasEffect):
+    """One warm light for every few seconds, counting blessings until all eight glow."""
+
+    shuffle_offset = 0.0
+
+    def led(self, i, t):
+        lit = _smooth(_clamp((t - 1 - i * 5) / 2))
+        breath = (1 + math.sin(t * 0.8 + i * 0.9)) / 2
+        return _mix([0, 0, 0, 0], [255, 170, 60, 0.12 + 0.06 * breath], lit)
+
+
+class Turkey(ChristmasEffect):
+    """A turkey's tail fanning out from the centre in feather colours, then folding back."""
+
+    feathers = [[190, 38, 12], [240, 85, 12], [255, 170, 35], [150, 70, 15]]
+
+    def led(self, i, t):
+        spread = (1 + math.sin(2 * math.pi * t / 9)) / 2
+        d = abs(i - 3.5) / 3.5
+        on = _clamp((0.25 + 0.75 * spread - d) / 0.2)
+        colour = self.feathers[min(3, int(d * 4))]
+        return _mix([40, 15, 5, 0.03], colour + [0.22], on)
+
+
+class BlackFriday(ChristmasEffect):
+    """Sale red with a white price-tag sweep and a soft doorbuster flash."""
+
+    def led(self, i, t):
+        phase = t % 3.0
+        pos = phase / 1.2 * 10 - 1
+        sweep = math.exp(-((i - pos) ** 2) / 0.8) if phase < 1.2 else 0.0
+        flash = math.exp(-((phase - 2.2) ** 2) / 0.05)
+        pixel = _mix([200, 0, 20, 0.1], [255, 255, 255, 0.28], sweep)
+        return _mix(pixel, [255, 40, 40, 0.3], flash)
+
+
+class Shuffle(ChristmasEffect):
+    """Plays an event's effects in a random order, crossfading between each.
+
+    Segments are picked at random (never repeating the previous one) from
+    `effects`; `opening` and `finale` pin the first and last segment. A finale
+    leaves the lights on, so the shuffle then ends steadily lit like a preset.
+    It runs for an hour unless interrupted.
+    """
+
+    duration = 3600.0
+    segment = 45.0
+    blend = 3.0
+
+    def __init__(self, effects, seed=None, opening=None, finale=None):
+        if seed is None:
+            seed = random.randrange(1 << 20)
+        self.finale = finale
+        count = int(self.duration // self.segment)
+        self.sequence = [opening or effects[math.floor(_hash(seed) * len(effects))]]
+        for k in range(1, count):
+            options = [e for e in effects if e is not self.sequence[-1]]
+            self.sequence.append(options[math.floor(_hash(seed + k) * len(options))])
+        if finale is not None:
+            self.sequence[-1] = finale
+
+    def start(self, k):
+        return max(0.0, k * self.segment - self.blend)
+
+    def segment_frame(self, k, t):
+        effect = self.sequence[k]
+        return effect.frame(t - self.start(k) + effect.shuffle_offset)
+
+    def fade(self, t):
+        fade_out = 1.0 if self.finale else _clamp((self.duration - t) / 1.5)
+        return min(_clamp(t / 1.5), fade_out)
+
+    def frame(self, t):
+        last = len(self.sequence) - 1
+        k = min(math.floor(t / self.segment), last)
+        pixels = self.segment_frame(k, t)
+        blend_start = (k + 1) * self.segment - self.blend
+        if k < last and t >= blend_start:
+            amount = _smooth(_clamp((t - blend_start) / self.blend))
+            pixels = [
+                _mix(p, q, amount) for p, q in zip(pixels, self.segment_frame(k + 1, t))
+            ]
+        fade = self.fade(t)
+        return [self.pixel(p, fade) for p in pixels]
+
+    def resting_frame(self):
+        if self.finale:
+            return self.finale.resting_frame()
+        return super().resting_frame()
+
+
+class DiwaliShuffle(Shuffle):
+    """Rangoli and bursts take turns between lit diyas, which also end the shuffle."""
+
+    def __init__(self, seed=None):
+        super().__init__(
+            [Rangoli(), Bursts()], seed,
+            opening=DiyaLights(self.segment), finale=DiyaLights(self.segment),
+        )
+
+
+class ChristmasShuffle(Shuffle):
+    def __init__(self, seed=None):
+        super().__init__([CandyCane(), ChristmasTree(), Snowfall(), FairyLights()], seed)
+
+
+class NewYearShuffle(Shuffle):
+    def __init__(self, seed=None):
+        super().__init__([Fireworks(), Champagne(), Confetti()], seed)
+
+
+class ValentinesShuffle(Shuffle):
+    def __init__(self, seed=None):
+        super().__init__([Chase(), Heartbeat(), Candlelight(), Sweethearts()], seed)
+
+
+class ThanksgivingShuffle(Shuffle):
+    def __init__(self, seed=None):
+        super().__init__([Leaves(), Turkey(), BlackFriday(), Gratitude()], seed)
+
+
 CHRISTMAS_FRAME_DELAY = 0.05
 CHRISTMAS_PUBLISH_INTERVAL = 0.5
 
@@ -754,7 +904,30 @@ def run_confetti(stop_event, effect=None):
     run_christmas(stop_event, effect or Confetti())
 
 
+def _runner(cls):
+    def run(stop_event, effect=None):
+        run_christmas(stop_event, effect or cls())
+
+    return run
+
+
 CHRISTMAS_EFFECTS = {
+    "diya_lights": _runner(DiyaLights),
+    "rangoli": _runner(Rangoli),
+    "bursts": _runner(Bursts),
+    "diwali_shuffle": _runner(DiwaliShuffle),
+    "xmas_shuffle": _runner(ChristmasShuffle),
+    "newyear_shuffle": _runner(NewYearShuffle),
+    "valentines_shuffle": _runner(ValentinesShuffle),
+    "thanksgiving_shuffle": _runner(ThanksgivingShuffle),
+    "valentines": _runner(Chase),
+    "heartbeat": _runner(Heartbeat),
+    "candlelight": _runner(Candlelight),
+    "sweethearts": _runner(Sweethearts),
+    "leaves": _runner(Leaves),
+    "gratitude": _runner(Gratitude),
+    "turkey": _runner(Turkey),
+    "black_friday": _runner(BlackFriday),
     "candy_cane": run_candy_cane,
     "xmas_tree": run_xmas_tree,
     "snowfall": run_snowfall,
@@ -784,22 +957,6 @@ def marquee(pattern, delay=0.1, duration=10):
         set_pixels(pixels)
         time.sleep(0.1)
     clear()
-
-
-def valentines():
-    pattern = cycle(
-        [
-            [247, 0, 162, 0.1],
-            [247, 0, 162, 0.1],
-            [247, 0, 162, 0.5],
-            [247, 0, 162, 0.5],
-            [247, 0, 162, 0.9],
-            [247, 0, 162, 0.9],
-            [247, 0, 162, 0.5],
-            [247, 0, 162, 0.5],
-        ]
-    )
-    marquee(pattern)
 
 
 def beam(color):

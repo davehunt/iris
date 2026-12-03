@@ -109,7 +109,7 @@ class FirefoxEffectTests(unittest.TestCase):
         send.assert_called_once_with("remote-test_control")
         self.assertTrue(second.is_alive())
         self.publish.assert_called_once()
-        self.message(command="pressButton", button="diwali")
+        self.message(command="pressButton", button="diya_lights")
         self.assertFalse(second.is_alive())
         self.assertIsNot(second, self.wait_until_running())
 

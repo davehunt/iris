@@ -11,7 +11,7 @@ const open = async (page, path = "/?mock", date = new Date(2026, 5, 1)) => {
 test("in-season presets are shown on their dates (Thanksgiving)", async ({ page }) => {
   await open(page, "/?mock", new Date(2026, 10, 27));
   await expect(page.getByRole("region", { name: "Thanksgiving" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send Thanksgiving Medley to Sam" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send Thanksgiving Turkey to Sam" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Diwali" })).toHaveCount(0);
 });
 
@@ -37,7 +37,7 @@ test("secret menu unlocks with five logo taps and lists seasonal presets", async
   await expect(page.getByRole("heading", { name: /Secret menu/ })).toBeVisible();
   for (const name of ["Diwali", "Thanksgiving", "Christmas", "Valentine's"])
     await expect(page.getByRole("region", { name })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Send Diwali Medley to Sam" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send Diwali Shuffle to Sam" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send Christmas Candy cane to Sam" })).toBeVisible();
 });
 
