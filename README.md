@@ -71,7 +71,7 @@ Screen colours are illustrative,
 not a calibrated
 reproduction of physical LEDs. Original RGB and brightness values are retained
 for editing and sending, without applying brightness twice. Rainbow runs for
-30 seconds, Valentine's for 10 seconds, Diwali and the Christmas presets for 60
+30 seconds, shuffles for an hour (previews are sampled from the start), Diwali, Valentine's and the Christmas presets for 60
 seconds, and Firefox and Thanksgiving for 30 seconds,
 matching the device effects. Diwali, Thanksgiving and Advent finish on steady lights; the other previews clear.
 
@@ -144,26 +144,32 @@ about twice a second. Power off, pixel updates and other effect/preset buttons
 stop it; retriggering restarts it. Button A sends the current pixels to the
 partner without stopping the animation. No seasonal shortcut is added.
 
-## Diwali celebration
+## Event presets and shuffle
 
-The Diwali celebration is a one-minute LED sequence: eight warm amber, gold
-and orange diyas light one by one and flicker gently and independently; a
-symmetric magenta, turquoise, violet and gold rangoli shimmer moves outward
-from the centre; a few colourful festival sparkles burst outward over gold and
-fade; then the diyas return. Most of the sequence is calm diya light, and it
-ends with the lamps left steadily lit, like a preset. Brightness stays at or
-below 0.3 and transitions are gradual, with no strobing.
+Diwali has three distinct one-minute presets (`diya_lights`, `rangoli`, `bursts`):
 
-The celebration is available year-round from the 🪔 button in each device
-card's header. From 6 to 11 November 2026 inclusive, by the browser's local
-date, each device also shows a prominent **Light the diyas** card with a
-**Send to partner** option that starts the celebration on the other device.
-These dates apply to 2026 only; update `LAKSHMI_PUJA` in
-[`web/src/seasons.js`](web/src/seasons.js) for future years. The date only controls the
-shortcut: nothing starts automatically and an active effect is never replaced.
+- **Diya lights**: eight warm amber, gold and orange diyas light one by one and
+  flicker gently, then settle to a steady glow and stay lit.
+- **Rangoli**: a symmetric magenta, turquoise, violet and gold ripple flowing
+  outward from the centre. There are no amber diyas.
+- **Bursts**: the New Year fireworks engine (shared `Fireworks` class) with a
+  Diwali palette over a deep violet night, launched from the centre with a gold flash.
 
-Both actions publish `{"command": "pressButton", "button": "diwali"}` to the
-target device's `<device>_control` channel. The device runs the sequence in a
+Valentine's Day has **Chase** (`valentines`), **Heartbeat**, **Candlelight** and
+**Sweethearts**. Thanksgiving has **Falling leaves**, **Turkey** (a fanning tail), **Black Friday**
+(sale red with a white sweep) and **Gratitude**.
+
+Every event has a **Shuffle** button in its header (`diwali_shuffle`,
+`xmas_shuffle`, `newyear_shuffle`, `valentines_shuffle`, `thanksgiving_shuffle`).
+It plays the event's animated presets in a random order for up to an hour, 45
+seconds each with 3-second crossfades, until interrupted. The Diwali shuffle opens
+and ends on lit diyas. Shuffle logic is the shared `Shuffle` class in
+[`src/iris.py`](src/iris.py), mirrored in [`src/effects.js`](src/effects.js).
+
+Brightness stays at or below 0.3 and transitions are gradual, with no strobing.
+
+Each preset publishes `{"command": "pressButton", "button": "<id>"}` to the
+target device's `<device>_control` channel. The device runs it in a
 background thread, so it keeps responding to commands. Power off, a pixel
 update or another effect/preset button interrupts it; pressing it again
 restarts it; the device's send-to-partner button (A) sends the current frame
@@ -175,6 +181,9 @@ the unknown button.
 
 Runtime configuration is deliberately untracked:
 
+- Optionally add a `[calibration]` section to `config.ini` (see [`_config.ini`](_config.ini)) to
+  scale the red, green and blue LED channels (defaults 1.0, 0.3, 1.0). Only what the LEDs show
+  changes; stored and published pixel values stay as authored.
 - Copy [`_config.ini`](_config.ini) to `config.ini` on each Pi and set the
   device names and PubNub keys.
 - Copy [`web/public/config.example.js`](web/public/config.example.js) to `web/public/config.js` for the web page

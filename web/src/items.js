@@ -3,7 +3,10 @@ import { parsePreset } from "./emoji.js";
 import { allEventItems } from "./events.js";
 
 export const SEASONAL_IDS = [
-  "valentines", "candy_cane", "xmas_tree", "snowfall", "fairy_lights", "advent", "diwali",
+  "valentines", "candy_cane", "xmas_tree", "snowfall", "fairy_lights", "advent",
+  "diya_lights", "rangoli", "bursts", "heartbeat", "candlelight", "sweethearts",
+  "leaves", "turkey", "black_friday", "gratitude", "diwali_shuffle", "xmas_shuffle", "newyear_shuffle",
+  "valentines_shuffle", "thanksgiving_shuffle",
   "thanksgiving", "fireworks", "countdown", "champagne", "confetti",
 ];
 

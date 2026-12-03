@@ -32,7 +32,7 @@ const Section = ({ title, children, action, note }) => (
   </section>
 );
 
-const EventCard = ({ event, tile, dates, live }) => (
+const EventCard = ({ event, tile, dates, live, to }) => (
   <section class={`event${live ? " live" : ""}`} aria-label={event.name}>
     <div class="event-head">
       <span class="event-emoji" aria-hidden="true">{event.emoji}</span>
@@ -42,6 +42,10 @@ const EventCard = ({ event, tile, dates, live }) => (
           <p class="muted small-text">{live && <strong class="tag accent">On now</strong>} {dates}</p>
         )}
       </div>
+      <button type="button" class="shuffle-btn" title={`Play ${event.name} presets in a random order for an hour`}
+        aria-label={`Send ${event.name} Shuffle to ${nameOf(to)}`} onClick={() => pressButton(to, event.shuffle)}>
+        <Icon name="shuffle" size={16} />
+      </button>
     </div>
     <div class="grid">{eventItems(event).map(tile)}</div>
   </section>
@@ -84,7 +88,7 @@ export const Home = () => {
       {active.length > 0 && (
         <div class="events">
           {EVENTS.filter((event) => active.includes(event.id)).map((event) => (
-            <EventCard key={event.id} event={event} tile={tile} />
+            <EventCard key={event.id} event={event} tile={tile} to={to} />
           ))}
         </div>
       )}
@@ -122,7 +126,7 @@ export const Home = () => {
               .sort((a, b) => (b.live - a.live) || ((a.window?.start ?? Infinity) - (b.window?.start ?? Infinity)))
               .map(({ event, window, live }) => {
               return (
-                <EventCard key={event.id} event={event} tile={tile} live={live}
+                <EventCard key={event.id} event={event} tile={tile} live={live} to={to}
                   dates={window && range(window, now)} />
               );
             })}
