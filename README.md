@@ -182,7 +182,7 @@ the unknown button.
 Runtime configuration is deliberately untracked:
 
 - Optionally add a `[calibration]` section to `config.ini` (see [`_config.ini`](_config.ini)) to
-  scale the red, green and blue LED channels (defaults 1.0, 0.3, 1.0). Only what the LEDs show
+  scale the red, green and blue LED channels (defaults 1.0, 0.55, 0.5). Only what the LEDs show
   changes; stored and published pixel values stay as authored. The Diagnostics page also has an
   "LED calibration" panel per device: sliders and test-colour swatches apply live and are saved
   to `presets.json` (kept across updates); Reset returns to the `config.ini` values.

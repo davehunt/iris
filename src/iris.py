@@ -72,7 +72,7 @@ button_was_held = False
 CHANNELS = ("red", "green", "blue")
 CALIBRATION_DEFAULT = [
     config.getfloat("calibration", channel, fallback=default)
-    for channel, default in zip(CHANNELS, (1.0, 0.3, 1.0))
+    for channel, default in zip(CHANNELS, (1.0, 0.55, 0.5))
 ]
 CALIBRATION = list(CALIBRATION_DEFAULT)
 _show_pixels = blinkt.show
