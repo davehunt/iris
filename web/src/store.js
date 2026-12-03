@@ -105,6 +105,10 @@ export const refresh = (deviceId) => {
 };
 
 export const requestLogs = (deviceId) => send(deviceId, { command: "getLogs" });
+// Gains of 0 to 1 per LED channel, or null to go back to the device's config.ini defaults.
+export const setCalibration = (deviceId, gains) => {
+  send(deviceId, gains ? { command: "setCalibration", ...gains } : { command: "setCalibration", reset: true });
+};
 export const requestInfo = (deviceId) => send(deviceId, { command: "getInfo" });
 
 export const siteRevision = typeof __IRIS_REVISION__ === "string" ? __IRIS_REVISION__ : "";

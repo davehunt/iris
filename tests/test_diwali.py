@@ -207,6 +207,19 @@ class DiwaliEffectTests(unittest.TestCase):
         self.assertEqual(shown[-1][0][:3], [255 * red, round(100 * green), 200 * blue])
         self.assertEqual(self.app["get_all_pixels"]()[0][:3], (255, 100, 200))
 
+    def test_calibration_can_be_set_persisted_and_reset(self):
+        default = list(self.app["CALIBRATION_DEFAULT"])
+        saved = {}
+        with patch.object(self.app["pm"], "save", lambda: saved.update(
+                calibration=self.app["pm"].calibration)):
+            self.message(command="setCalibration", red=1, green=0.5, blue=2)
+            self.assertEqual(self.app["CALIBRATION"], [1.0, 0.5, 1.0])
+            self.assertEqual(saved["calibration"], {"red": 1.0, "green": 0.5, "blue": 1.0})
+            self.assertEqual(self.app["device_info"]()["calibration"]["green"], 0.5)
+            self.message(command="setCalibration", reset=True)
+        self.assertEqual(self.app["CALIBRATION"], default)
+        self.assertIsNone(saved["calibration"])
+
     def test_press_button_runs_in_background_and_ends_on_lamps(self):
         times = iter(range(100))
         self.app["effect_clock"] = lambda: next(times) * 2.0

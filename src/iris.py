@@ -68,10 +68,13 @@ button_was_held = False
 # Blinkt's green LED is far stronger than a screen's, so authored colours such as orange
 # look yellow-green on the device. Scale each channel at the very last step, leaving the
 # stored and published pixel values as authored.
-CALIBRATION = tuple(
+# config.ini sets the default; a gain saved from the diagnostics page overrides it.
+CHANNELS = ("red", "green", "blue")
+CALIBRATION_DEFAULT = [
     config.getfloat("calibration", channel, fallback=default)
-    for channel, default in (("red", 1.0), ("green", 0.3), ("blue", 1.0))
-)
+    for channel, default in zip(CHANNELS, (1.0, 0.3, 1.0))
+]
+CALIBRATION = list(CALIBRATION_DEFAULT)
 _show_pixels = blinkt.show
 
 
@@ -155,6 +158,14 @@ class PresetsManager:
                 self.custom = json.load(fp)["presets"]
         except (FileNotFoundError, KeyError, json.JSONDecodeError):
             self.custom = []
+        self.calibration = None
+        try:
+            with open(self._path, mode="r") as fp:
+                saved = json.load(fp).get("calibration")
+            if isinstance(saved, dict):
+                self.calibration = {c: _clamp(float(saved[c])) for c in CHANNELS}
+        except (OSError, KeyError, TypeError, ValueError):
+            pass
 
     @property
     def presets(self):
@@ -185,7 +196,10 @@ class PresetsManager:
 
     def save(self):
         with open("presets.json", mode="w") as fp:
-            json.dump({"presets": self.custom}, fp, indent=4)
+            data = {"presets": self.custom}
+            if self.calibration:
+                data["calibration"] = self.calibration
+            json.dump(data, fp, indent=4)
 
 
 @buttonshim.on_press(
@@ -1035,7 +1049,25 @@ def send_presets():
 
 
 def device_info():
-    return {"uptime": round(time.time() - started_at), "revision": revision}
+    return {
+        "uptime": round(time.time() - started_at),
+        "revision": revision,
+        "calibration": dict(zip(CHANNELS, CALIBRATION)),
+        "calibration_default": dict(zip(CHANNELS, CALIBRATION_DEFAULT)),
+    }
+
+
+def set_calibration(message):
+    """Apply (and keep) per-channel LED gains, or go back to the config.ini defaults."""
+    if message.get("reset"):
+        pm.calibration = None
+        CALIBRATION[:] = CALIBRATION_DEFAULT
+    else:
+        pm.calibration = {c: _clamp(float(message[c])) for c in CHANNELS}
+        CALIBRATION[:] = [pm.calibration[c] for c in CHANNELS]
+    pm.save()
+    blinkt.show()
+    send_info()
 
 
 def send_info():
@@ -1135,6 +1167,8 @@ class MySubscribeCallback(SubscribeCallback):
             send_logs()
         elif command == "getInfo":
             send_info()
+        elif command == "setCalibration":
+            set_calibration(message.message)
         elif command == "update":
             start_update()
         elif command == "savePreset":
@@ -1164,5 +1198,7 @@ def connect():
 
 
 pm = PresetsManager()
+if pm.calibration:
+    CALIBRATION[:] = [pm.calibration[c] for c in CHANNELS]
 pubnub.add_listener(MySubscribeCallback())
 connect()

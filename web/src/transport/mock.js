@@ -11,6 +11,8 @@ const DEFAULTS = [
   { name: "🌈", pixels: [[255, 0, 0], [255, 38, 0], [255, 146, 0], [254, 251, 0], [0, 249, 0], [4, 50, 255], [147, 32, 146], [255, 64, 255]].map((c) => [...c, 0.1]), default: true },
 ];
 
+const MOCK_CALIBRATION = { red: 1, green: 0.3, blue: 1 };
+
 // Two in-memory devices that answer the same commands as src/iris.py.
 export const createMockTransport = (devices, { latency = 40, effectScale = 1, revision = "" } = {}) => {
   let listener = () => {};
@@ -28,6 +30,7 @@ export const createMockTransport = (devices, { latency = 40, effectScale = 1, re
   };
   const info = (device) => ({
     uptime: Math.round((Date.now() - device.started) / 1000), revision: device.revision, mock: true,
+    calibration: device.calibration || MOCK_CALIBRATION, calibration_default: MOCK_CALIBRATION,
   });
   const setPixels = (id, pixels) => {
     state[id].pixels = pixels;
@@ -80,6 +83,10 @@ export const createMockTransport = (devices, { latency = 40, effectScale = 1, re
           logs: device.logs.slice(-100),
           info: info(device),
         });
+      case "setCalibration":
+        device.calibration = message.reset ? undefined
+          : { red: message.red, green: message.green, blue: message.blue };
+        return reply(id, { info: info(device) });
       case "getInfo":
         return reply(id, { info: info(device) });
       case "update":
