@@ -14,6 +14,17 @@ const ago = (at) => {
   const s = Math.round((Date.now() - at) / 1000);
   return s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`;
 };
+const duration = (total) => {
+  let s = Math.max(0, Math.floor(total));
+  if (s < 60) return `${s}s`;
+  const parts = [];
+  for (const [unit, size] of [["w", 604800], ["d", 86400], ["h", 3600], ["m", 60]]) {
+    const n = Math.floor(s / size);
+    s -= n * size;
+    if (n) parts.push(`${n}${unit}`);
+  }
+  return parts.slice(0, 2).join(" ");
+};
 const summary = (message) => {
   const text = JSON.stringify(message, (key, value) => (
     (key === "pixels" || key === "logs") && Array.isArray(value) ? `[${value.length}]` : value));
@@ -72,7 +83,7 @@ export const Diagnostics = () => {
                 <dt>Status</dt><dd>{d.online === undefined ? "unknown" : d.online ? "online" : "no response"}</dd>
                 <dt>Last heard</dt><dd>{ago(d.lastSeen)}</dd>
                 <dt>Round trip</dt><dd>{d.rtt ? `${d.rtt} ms` : "–"}</dd>
-                <dt>Uptime</dt><dd>{d.info?.uptime != null ? `${d.info.uptime}s` : "–"}</dd>
+                <dt>Uptime</dt><dd>{d.info?.uptime != null ? duration(d.info.uptime) : "–"}</dd>
                 <dt>Version</dt>
                 <dd>
                   <code>{shortRevision(d.info?.revision)}</code>{" "}
