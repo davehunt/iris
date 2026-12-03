@@ -1,7 +1,6 @@
 import collections
 import colorsys
 import configparser
-from itertools import cycle
 import json
 import logging
 import math

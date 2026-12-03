@@ -112,7 +112,7 @@ export const Diagnostics = () => {
             <button class="btn small" onClick={clearWireLog}>Clear</button>
           </span>
         </div>
-        <ol class="wire">
+        <ol class="wire" tabIndex={0} aria-label="Message log">
           {entries.length === 0 && <li class="muted">Nothing yet.</li>}
           {entries.map((e, i) => (
             <li key={i} class={e.direction}>
