@@ -15,7 +15,7 @@ const SWATCHES = [
   { label: "Blue", rgb: [4, 50, 255] },
 ];
 
-const BRIGHTNESS = [0.1, 0.2, 0.5, 1];
+const BRIGHTNESS = Array.from({ length: 10 }, (_, i) => (i + 1) / 10);
 
 const sendSwatch = (id, { rgb }, brightness) => send(id, {
   command: "setPixels", pixels: Array.from({ length: 8 }, () => [...rgb, brightness]),
