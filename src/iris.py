@@ -821,9 +821,9 @@ class Gratitude(ChristmasEffect):
 class Wordle(ChristmasEffect):
     """A real four-letter Wordle game played out across two-LED tiles, then a new word."""
 
-    round_length = 3.5
+    round_length = 6.0
     rounds = 6
-    cycle_length = 26.0
+    cycle_length = 42.0
     # Empty and gray tiles are both off, then yellow and green.
     colours = [[0, 0, 0, 0], [0, 0, 0, 0], [255, 204, 0, 0.2], [64, 106, 60, 0.2]]
 
@@ -873,14 +873,14 @@ class Wordle(ChristmasEffect):
         slot = i // 2
         before = rows[r - 1][slot] + 1 if r else 0
         after = rows[r][slot] + 1
-        flip = _clamp((local - r * self.round_length - slot * 0.3) / 0.5)
+        flip = _clamp((local - r * self.round_length - slot * 0.5) / 1.0)
         if before == after:
             pixel = self.colours[after]
         elif flip < 0.5:
             pixel = _mix(self.colours[before], self.colours[0], _smooth(flip * 2))
         else:
             pixel = _mix(self.colours[0], self.colours[after], _smooth(flip * 2 - 1))
-        return _mix(pixel, self.colours[0], _smooth(_clamp((local - 24) / 2)))
+        return _mix(pixel, self.colours[0], _smooth(_clamp((local - 40) / 2)))
 
 
 class SpellingBee(ChristmasEffect):
