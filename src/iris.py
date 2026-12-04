@@ -825,7 +825,7 @@ class Wordle(ChristmasEffect):
     rounds = 6
     cycle_length = 26.0
     # Empty and gray tiles are both off, then yellow and green.
-    colours = [[0, 0, 0, 0], [0, 0, 0, 0], [251, 211, 0, 0.2], [0, 220, 60, 0.2]]
+    colours = [[0, 0, 0, 0], [0, 0, 0, 0], [251, 211, 0, 0.2], [90, 220, 0, 0.2]]
 
     def game(self, cycle):
         """Feedback per guess (0 gray, 1 yellow, 2 green) for a hard-mode game on 8 letters."""
@@ -899,8 +899,8 @@ class Connections(ChristmasEffect):
     """Four pairs of lights revealing their group colours in a different order each round."""
 
     cycle_length = 14.0
-    neutral = [150, 148, 140, 0.04]
-    colours = [[251, 211, 0], [160, 195, 90], [176, 196, 239], [186, 129, 197]]
+    neutral = [0, 0, 0, 0]
+    colours = [[251, 211, 0], [90, 220, 0], [0, 80, 255], [170, 0, 255]]
 
     def led(self, i, t):
         cycle = math.floor(t / self.cycle_length)
