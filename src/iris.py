@@ -818,6 +818,133 @@ class Gratitude(ChristmasEffect):
         return _mix([0, 0, 0, 0], [255, 170, 60, 0.12 + 0.06 * breath], lit)
 
 
+class Wordle(ChristmasEffect):
+    """A real four-letter Wordle game played out across two-LED tiles, then a new word."""
+
+    round_length = 3.5
+    rounds = 6
+    cycle_length = 26.0
+    # Empty, gray, yellow and green tiles.
+    colours = [[0, 0, 0, 0], [70, 72, 76, 0.06], [201, 180, 88, 0.2], [106, 170, 100, 0.2]]
+
+    def game(self, cycle):
+        """Feedback per guess (0 gray, 1 yellow, 2 green) for a hard-mode game on 8 letters."""
+
+        def roll(n):
+            return _hash(cycle * 1000 + n)
+
+        secret = sorted(range(8), key=lambda letter: roll(letter))[:4]
+        greens, yellows, grays, rows = {}, {}, set(), []
+        for r in range(self.rounds):
+            if r == self.rounds - 1:
+                guess = list(secret)
+            else:
+                guess = [greens.get(p) for p in range(4)]
+                free = [p for p in range(4) if guess[p] is None]
+                for letter in sorted(yellows):
+                    options = [p for p in free if p not in yellows[letter]] or free
+                    p = options[math.floor(roll(100 + r * 10 + letter) * len(options))]
+                    guess[p] = letter
+                    free.remove(p)
+                pool = sorted(
+                    (n for n in range(8) if n not in grays and n not in guess),
+                    key=lambda n: roll(200 + r * 10 + n),
+                )
+                for p in free:
+                    guess[p] = pool.pop(0)
+            row = [2 if secret[p] == guess[p] else 1 if guess[p] in secret else 0 for p in range(4)]
+            for p in range(4):
+                if row[p] == 2:
+                    greens[p] = guess[p]
+                elif row[p] == 1:
+                    yellows.setdefault(guess[p], set()).add(p)
+                else:
+                    grays.add(guess[p])
+            for letter in greens.values():
+                yellows.pop(letter, None)
+            rows.append(row)
+        return rows
+
+    def led(self, i, t):
+        cycle = math.floor(t / self.cycle_length)
+        local = t - cycle * self.cycle_length
+        r = min(math.floor(local / self.round_length), self.rounds - 1)
+        rows = self.game(cycle)
+        slot = i // 2
+        before = rows[r - 1][slot] + 1 if r else 0
+        after = rows[r][slot] + 1
+        flip = _clamp((local - r * self.round_length - slot * 0.3) / 0.5)
+        if before == after:
+            pixel = self.colours[after]
+        elif flip < 0.5:
+            pixel = _mix(self.colours[before], self.colours[0], _smooth(flip * 2))
+        else:
+            pixel = _mix(self.colours[0], self.colours[after], _smooth(flip * 2 - 1))
+        return _mix(pixel, self.colours[0], _smooth(_clamp((local - 24) / 2)))
+
+
+class SpellingBee(ChristmasEffect):
+    """A honey-yellow ripple chasing along the hive with dark gaps, and a pangram sweep."""
+
+    def led(self, i, t):
+        wave = (1 + math.sin(t * 1.2 - i * 0.8)) / 2
+        centre = 0.08 if i in (3, 4) else 0
+        on = _smooth(_clamp((wave - 0.4) / 0.4))
+        pixel = _mix([0, 0, 0, 0], [247, 218, 33, 0.12 + centre], on)
+        sweep = math.exp(-((i - ((t % 10) * 4 - 2)) ** 2) / 0.8)
+        return _mix(pixel, [255, 250, 200, 0.3], sweep)
+
+
+class Connections(ChristmasEffect):
+    """Four pairs of lights revealing their group colours in a different order each round."""
+
+    cycle_length = 14.0
+    neutral = [150, 148, 140, 0.04]
+    colours = [[251, 211, 0], [160, 195, 90], [176, 196, 239], [186, 129, 197]]
+
+    def led(self, i, t):
+        cycle = math.floor(t / self.cycle_length)
+        local = t - cycle * self.cycle_length
+        group = i // 2
+        order = sorted(range(4), key=lambda g: _hash(cycle * 4 + g + 400))
+        slot = order.index(group)
+        reveal = 1.5 + sum(1.5 + _hash(cycle * 4 + k + 450) * 1.5 for k in range(slot))
+        on = _smooth(_clamp((local - reveal) / 0.6))
+        pixel = _mix(self.neutral, self.colours[group] + [0.2], on)
+        flash = 0.5 * math.exp(-((local - reveal - 0.2) ** 2) / 0.08)
+        pixel = _mix(pixel, [255, 255, 255, 0.3], flash)
+        return _mix(pixel, self.neutral, _smooth(_clamp((local - 12.5) / 1.5)))
+
+
+class Mini(ChristmasEffect):
+    """Black squares stay dark while a blue cursor fills in the rest, then gold when solved."""
+
+    cycle_length = 18.0
+    step = 1.3
+    empty = [70, 70, 80, 0.05]
+    filled = [235, 235, 240, 0.18]
+    blue = [60, 120, 255, 0.25]
+    black = [0, 0, 0, 0]
+
+    def led(self, i, t):
+        cycle = math.floor(t / self.cycle_length)
+        local = t - cycle * self.cycle_length
+        blacks = sorted(range(8), key=lambda n: _hash(cycle * 8 + n + 900))[:2]
+        if i in blacks:
+            return self.black
+        whites = [n for n in range(8) if n not in blacks]
+        k = whites.index(i)
+        typed = 1 + (k + 1) * self.step
+        pixel = _mix(self.empty, self.filled, _smooth(_clamp((local - typed) / 0.3)))
+        cursor = _smooth(_clamp((local - 1 - k * self.step) / 0.2))
+        pixel = _mix(pixel, self.blue, cursor * (1 - _smooth(_clamp((local - typed) / 0.2))))
+        done = 1 + len(whites) * self.step
+        gold = math.exp(-((local - done - i * 0.15 - 0.4) ** 2) / 0.15)
+        pixel = _mix(pixel, [255, 200, 50, 0.3], gold)
+        pixel = _mix(self.black, pixel, _smooth(_clamp(local / 0.8)))
+        return _mix(pixel, self.black, _smooth(_clamp((local - 16.5) / 1.5)))
+
+
 class Turkey(ChristmasEffect):
     """A turkey's tail fanning out from the centre in feather colours, then folding back."""
 
@@ -996,6 +1123,10 @@ CHRISTMAS_EFFECTS = {
     "sweethearts": _runner(Sweethearts),
     "leaves": _runner(Leaves),
     "gratitude": _runner(Gratitude),
+    "wordle": _runner(Wordle),
+    "spelling_bee": _runner(SpellingBee),
+    "connections": _runner(Connections),
+    "mini": _runner(Mini),
     "turkey": _runner(Turkey),
     "black_friday": _runner(BlackFriday),
     "candy_cane": run_candy_cane,

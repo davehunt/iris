@@ -339,6 +339,111 @@ const gratitudeFrame = (t) => Array.from({ length: 8 }, (_, i) => {
     return christmasPixel(mix([0, 0, 0, 0], [255, 170, 60, 0.12 + 0.06 * breath], lit), christmasFade(t));
 });
 
+const WORDLE_COLOURS = [
+    [0, 0, 0, 0], [70, 72, 76, 0.06], [201, 180, 88, 0.2], [106, 170, 100, 0.2]];
+// A real four-letter hard-mode game on 8 letters; keep in step with Wordle.game in iris.py.
+const wordleGame = (cycle) => {
+    const roll = (n) => hash(cycle * 1000 + n);
+    const secret = [0, 1, 2, 3, 4, 5, 6, 7].sort((a, b) => roll(a) - roll(b)).slice(0, 4);
+    const greens = new Map(), yellows = new Map(), grays = new Set(), rows = [];
+    for (let r = 0; r < 6; r++) {
+        let guess;
+        if (r === 5) {
+            guess = [...secret];
+        } else {
+            guess = [0, 1, 2, 3].map((p) => (greens.has(p) ? greens.get(p) : null));
+            const free = [0, 1, 2, 3].filter((p) => guess[p] === null);
+            for (const letter of [...yellows.keys()].sort((a, b) => a - b)) {
+                let options = free.filter((p) => !yellows.get(letter).has(p));
+                if (!options.length) options = [...free];
+                const p = options[Math.floor(roll(100 + r * 10 + letter) * options.length)];
+                guess[p] = letter;
+                free.splice(free.indexOf(p), 1);
+            }
+            const pool = [0, 1, 2, 3, 4, 5, 6, 7]
+                .filter((n) => !grays.has(n) && !guess.includes(n))
+                .sort((a, b) => roll(200 + r * 10 + a) - roll(200 + r * 10 + b));
+            for (const p of free) guess[p] = pool.shift();
+        }
+        const row = guess.map((l, p) => (secret[p] === l ? 2 : secret.includes(l) ? 1 : 0));
+        guess.forEach((l, p) => {
+            if (row[p] === 2) greens.set(p, l);
+            else if (row[p] === 1) yellows.set(l, (yellows.get(l) || new Set()).add(p));
+            else grays.add(l);
+        });
+        for (const l of greens.values()) yellows.delete(l);
+        rows.push(row);
+    }
+    return rows;
+};
+const wordleFrame = (t) => {
+    const cycle = Math.floor(t / 26);
+    const local = t - cycle * 26;
+    const r = Math.min(Math.floor(local / 3.5), 5);
+    const rows = wordleGame(cycle);
+    return Array.from({ length: 8 }, (_, i) => {
+        const slot = Math.floor(i / 2);
+        const before = r ? rows[r - 1][slot] + 1 : 0;
+        const after = rows[r][slot] + 1;
+        const flip = clamp((local - r * 3.5 - slot * 0.3) / 0.5);
+        let pixel;
+        if (before === after) pixel = WORDLE_COLOURS[after];
+        else if (flip < 0.5) pixel = mix(WORDLE_COLOURS[before], WORDLE_COLOURS[0], smooth(flip * 2));
+        else pixel = mix(WORDLE_COLOURS[0], WORDLE_COLOURS[after], smooth(flip * 2 - 1));
+        return christmasPixel(
+            mix(pixel, WORDLE_COLOURS[0], smooth(clamp((local - 24) / 2))), christmasFade(t));
+    });
+};
+
+const spellingBeeFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const wave = (1 + Math.sin(t * 1.2 - i * 0.8)) / 2;
+    const centre = i === 3 || i === 4 ? 0.08 : 0;
+    const on = smooth(clamp((wave - 0.4) / 0.4));
+    const pixel = mix([0, 0, 0, 0], [247, 218, 33, 0.12 + centre], on);
+    const sweep = Math.exp(-((i - (mod(t, 10) * 4 - 2)) ** 2) / 0.8);
+    return christmasPixel(mix(pixel, [255, 250, 200, 0.3], sweep), christmasFade(t));
+});
+
+const CONNECTIONS_NEUTRAL = [150, 148, 140, 0.04];
+const CONNECTIONS_COLOURS = [[251, 211, 0], [160, 195, 90], [176, 196, 239], [186, 129, 197]];
+const connectionsFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const cycle = Math.floor(t / 14);
+    const local = t - cycle * 14;
+    const group = Math.floor(i / 2);
+    const order = [0, 1, 2, 3].sort(
+        (a, b) => hash(cycle * 4 + a + 400) - hash(cycle * 4 + b + 400));
+    let reveal = 1.5;
+    for (let k = 0; k < order.indexOf(group); k++) reveal += 1.5 + hash(cycle * 4 + k + 450) * 1.5;
+    const on = smooth(clamp((local - reveal) / 0.6));
+    let pixel = mix(CONNECTIONS_NEUTRAL, [...CONNECTIONS_COLOURS[group], 0.2], on);
+    pixel = mix(pixel, [255, 255, 255, 0.3], 0.5 * Math.exp(-((local - reveal - 0.2) ** 2) / 0.08));
+    return christmasPixel(
+        mix(pixel, CONNECTIONS_NEUTRAL, smooth(clamp((local - 12.5) / 1.5))), christmasFade(t));
+});
+
+const miniFrame = (t) => {
+    const cycle = Math.floor(t / 18);
+    const local = t - cycle * 18;
+    const black = [0, 0, 0, 0];
+    const blacks = [...Array(8).keys()]
+        .sort((a, b) => hash(cycle * 8 + a + 900) - hash(cycle * 8 + b + 900)).slice(0, 2);
+    const whites = [...Array(8).keys()].filter((n) => !blacks.includes(n));
+    return Array.from({ length: 8 }, (_, i) => {
+        if (blacks.includes(i)) return christmasPixel(black, 1);
+        const k = whites.indexOf(i);
+        const typed = 1 + (k + 1) * 1.3;
+        let pixel = mix([70, 70, 80, 0.05], [235, 235, 240, 0.18], smooth(clamp((local - typed) / 0.3)));
+        const cursor = smooth(clamp((local - 1 - k * 1.3) / 0.2));
+        pixel = mix(pixel, [60, 120, 255, 0.25], cursor * (1 - smooth(clamp((local - typed) / 0.2))));
+        const done = 1 + whites.length * 1.3;
+        const gold = Math.exp(-((local - done - i * 0.15 - 0.4) ** 2) / 0.15);
+        pixel = mix(pixel, [255, 200, 50, 0.3], gold);
+        pixel = mix(black, pixel, smooth(clamp(local / 0.8)));
+        return christmasPixel(
+            mix(pixel, black, smooth(clamp((local - 16.5) / 1.5))), christmasFade(t));
+    });
+};
+
 // A plain effect as a shuffle segment, run from `offset` so it starts past its own fade-in.
 const segment = (frame, offset = 5) => ({ offset, frame });
 
@@ -439,6 +544,14 @@ const SPECIAL_PRESETS = [
         create: () => gratitudeFrame },
     { id: "thanksgiving_shuffle", emoji: "🔀", name: "Thanksgiving shuffle", duration: 3600,
         create: () => thanksgivingShuffle() },
+    { id: "wordle", emoji: "🟩", name: "Wordle", duration: 60,
+        create: () => wordleFrame },
+    { id: "spelling_bee", emoji: "🐝", name: "Spelling Bee", duration: 60,
+        create: () => spellingBeeFrame },
+    { id: "connections", emoji: "🟦", name: "Connections", duration: 60,
+        create: () => connectionsFrame },
+    { id: "mini", emoji: "🧩", name: "Mini", duration: 60,
+        create: () => miniFrame },
     { id: "firefox", emoji: "🦊", name: "Firefox", duration: 30,
         create: () => firefoxFrame },
     { id: "thanksgiving", emoji: "🍂", name: "Thanksgiving", duration: 30, staysLit: true,
