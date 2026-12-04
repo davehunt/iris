@@ -340,7 +340,7 @@ const gratitudeFrame = (t) => Array.from({ length: 8 }, (_, i) => {
 });
 
 const WORDLE_COLOURS = [
-    [0, 0, 0, 0], [0, 0, 0, 0], [251, 211, 0, 0.2], [0, 220, 60, 0.2]];
+    [0, 0, 0, 0], [0, 0, 0, 0], [251, 211, 0, 0.2], [90, 220, 0, 0.2]];
 // A real four-letter hard-mode game on 8 letters; keep in step with Wordle.game in iris.py.
 const wordleGame = (cycle) => {
     const roll = (n) => hash(cycle * 1000 + n);
@@ -404,8 +404,8 @@ const spellingBeeFrame = (t) => Array.from({ length: 8 }, (_, i) => {
     return christmasPixel(mix(pixel, [255, 250, 200, 0.3], sweep), christmasFade(t));
 });
 
-const CONNECTIONS_NEUTRAL = [150, 148, 140, 0.04];
-const CONNECTIONS_COLOURS = [[251, 211, 0], [160, 195, 90], [176, 196, 239], [186, 129, 197]];
+const CONNECTIONS_NEUTRAL = [0, 0, 0, 0];
+const CONNECTIONS_COLOURS = [[251, 211, 0], [90, 220, 0], [0, 80, 255], [170, 0, 255]];
 const connectionsFrame = (t) => Array.from({ length: 8 }, (_, i) => {
     const cycle = Math.floor(t / 14);
     const local = t - cycle * 14;
