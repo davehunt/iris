@@ -340,7 +340,7 @@ const gratitudeFrame = (t) => Array.from({ length: 8 }, (_, i) => {
 });
 
 const WORDLE_COLOURS = [
-    [0, 0, 0, 0], [70, 72, 76, 0.06], [201, 180, 88, 0.2], [106, 170, 100, 0.2]];
+    [0, 0, 0, 0], [0, 0, 0, 0], [251, 211, 0, 0.2], [0, 220, 60, 0.2]];
 // A real four-letter hard-mode game on 8 letters; keep in step with Wordle.game in iris.py.
 const wordleGame = (cycle) => {
     const roll = (n) => hash(cycle * 1000 + n);
