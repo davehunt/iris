@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import { send, setCalibration } from "../store.js";
+import { fromHex, toHex } from "../pixels.js";
+import { send, setCalibration, toast } from "../store.js";
 
 const CHANNELS = ["red", "green", "blue"];
 
@@ -26,6 +27,7 @@ export const Calibration = ({ id, name, info }) => {
   const [gains, setGains] = useState(saved);
   const [brightness, setBrightness] = useState(0.2);
   const [swatch, setSwatch] = useState(null);
+  const [custom, setCustom] = useState("#406a3c");
   useEffect(() => { setGains(saved); }, [saved?.red, saved?.green, saved?.blue]);
 
   if (!gains) {
@@ -33,6 +35,18 @@ export const Calibration = ({ id, name, info }) => {
   }
   const move = (channel, value) => setGains({ ...gains, [channel]: value });
   const commit = (next = gains) => setCalibration(id, next);
+  const pick = (hex) => {
+    setCustom(hex);
+    if (/^#[0-9a-f]{6}$/i.test(hex)) {
+      const next = { label: "Custom", rgb: fromHex(hex) };
+      setSwatch(next);
+      sendSwatch(id, next, brightness);
+    }
+  };
+  const copyColour = async () => {
+    await navigator.clipboard.writeText(custom);
+    toast(`Copied ${custom}`, "success");
+  };
 
   return (
     <details class="calibration">
@@ -70,6 +84,14 @@ export const Calibration = ({ id, name, info }) => {
             {swatch.label}
           </button>
         ))}
+      </div>
+      <div class="actions" role="group" aria-label={`${name} custom colour`}>
+        <input type="color" aria-label={`${name} custom test colour`} value={/^#[0-9a-f]{6}$/i.test(custom) ? toHex(fromHex(custom)) : "#000000"}
+          onInput={(e) => pick(e.currentTarget.value)} />
+        <input type="text" class="hex" size="8" maxLength="7" spellcheck={false}
+          aria-label={`${name} custom colour hex`} value={custom}
+          onInput={(e) => pick(e.currentTarget.value)} />
+        <button class="btn small" onClick={copyColour}>Copy</button>
       </div>
       <div class="actions">
         <button class="btn small" onClick={() => setCalibration(id, null)}>Reset to default</button>
