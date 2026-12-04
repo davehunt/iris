@@ -86,7 +86,10 @@ export const Calibration = ({ id, name, info }) => {
         ))}
       </div>
       <div class="actions" role="group" aria-label={`${name} custom colour`}>
-        <input type="color" aria-label={`${name} custom test colour`} value={/^#[0-9a-f]{6}$/i.test(custom) ? toHex(fromHex(custom)) : "#000000"}
+        <datalist id={`${id}-palette`}>
+          {SWATCHES.map(({ rgb }) => toHex(rgb)).map((hex) => <option key={hex} value={hex} />)}
+        </datalist>
+        <input type="color" list={`${id}-palette`} aria-label={`${name} custom test colour`} value={/^#[0-9a-f]{6}$/i.test(custom) ? toHex(fromHex(custom)) : "#000000"}
           onInput={(e) => pick(e.currentTarget.value)} />
         <input type="text" class="hex" size="8" maxLength="7" spellcheck={false}
           aria-label={`${name} custom colour hex`} value={custom}

@@ -104,7 +104,10 @@ export const Create = () => {
           <div class="field">
             <span>Colour</span>
             <div class="swatches">
-              <input type="color" aria-label="Custom colour" value={toHex(current)}
+              <datalist id="create-palette">
+                {SWATCHES.map((hex) => <option key={hex} value={hex} />)}
+              </datalist>
+              <input type="color" aria-label="Custom colour" list="create-palette" value={toHex(current)}
                 onInput={(e) => { const rgb = fromHex(e.currentTarget.value); edit((p) => [...rgb, p[3]]); }} />
               {SWATCHES.map((hex) => (
                 <button key={hex} type="button" class={`swatch${toHex(current) === hex ? " on" : ""}`}
