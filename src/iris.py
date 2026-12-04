@@ -923,7 +923,7 @@ class Mini(ChristmasEffect):
     step = 1.3
     empty = [70, 70, 80, 0.05]
     filled = [235, 235, 240, 0.18]
-    blue = [60, 120, 255, 0.25]
+    blue = [10, 37, 255, 0.25]
     black = [0, 0, 0, 0]
 
     def led(self, i, t):

@@ -434,7 +434,7 @@ const miniFrame = (t) => {
         const typed = 1 + (k + 1) * 1.3;
         let pixel = mix([70, 70, 80, 0.05], [235, 235, 240, 0.18], smooth(clamp((local - typed) / 0.3)));
         const cursor = smooth(clamp((local - 1 - k * 1.3) / 0.2));
-        pixel = mix(pixel, [60, 120, 255, 0.25], cursor * (1 - smooth(clamp((local - typed) / 0.2))));
+        pixel = mix(pixel, [10, 37, 255, 0.25], cursor * (1 - smooth(clamp((local - typed) / 0.2))));
         const done = 1 + whites.length * 1.3;
         const gold = Math.exp(-((local - done - i * 0.15 - 0.4) ** 2) / 0.15);
         pixel = mix(pixel, [255, 200, 50, 0.3], gold);
