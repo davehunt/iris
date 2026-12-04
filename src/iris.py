@@ -887,10 +887,10 @@ class SpellingBee(ChristmasEffect):
     """A honey-yellow ripple chasing along the hive with dark gaps, and a pangram sweep."""
 
     def led(self, i, t):
-        wave = (1 + math.sin(t * 1.2 - i * 0.8)) / 2
+        wave = (1 + math.sin(t * 1.8 - i * 0.8)) / 2
         centre = 0.08 if i in (3, 4) else 0
         on = _smooth(_clamp((wave - 0.4) / 0.4))
-        pixel = _mix([0, 0, 0, 0], [247, 218, 33, 0.12 + centre], on)
+        pixel = _mix([0, 0, 0, 0], [255, 204, 0, 0.2 + centre], on)
         sweep = math.exp(-((i - ((t % 10) * 4 - 2)) ** 2) / 0.8)
         return _mix(pixel, [255, 250, 200, 0.3], sweep)
 

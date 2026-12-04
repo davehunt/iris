@@ -396,10 +396,10 @@ const wordleFrame = (t) => {
 };
 
 const spellingBeeFrame = (t) => Array.from({ length: 8 }, (_, i) => {
-    const wave = (1 + Math.sin(t * 1.2 - i * 0.8)) / 2;
+    const wave = (1 + Math.sin(t * 1.8 - i * 0.8)) / 2;
     const centre = i === 3 || i === 4 ? 0.08 : 0;
     const on = smooth(clamp((wave - 0.4) / 0.4));
-    const pixel = mix([0, 0, 0, 0], [247, 218, 33, 0.12 + centre], on);
+    const pixel = mix([0, 0, 0, 0], [255, 204, 0, 0.2 + centre], on);
     const sweep = Math.exp(-((i - (mod(t, 10) * 4 - 2)) ** 2) / 0.8);
     return christmasPixel(mix(pixel, [255, 250, 200, 0.3], sweep), christmasFade(t));
 });
