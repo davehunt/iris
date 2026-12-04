@@ -46,6 +46,13 @@ class WordGameEffectTests(unittest.TestCase):
                 )
         self.assertTrue(any(1 in row for c in range(20) for row in effect.game(c)))
 
+    def test_device_logs_fit_in_a_pubnub_message(self):
+        for _ in range(100):
+            self.app["recent_logs"].lines.append("x" * 5000)
+        lines = self.app["recent_log_lines"]()
+        self.assertTrue(lines)
+        self.assertLess(len(json.dumps({"logs": lines})), 32000)
+
     def test_connections_and_mini_vary_and_spelling_bee_has_dark_leds(self):
         connections = self.app["Connections"]()
         orders = {

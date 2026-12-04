@@ -46,15 +46,21 @@ const report = () => ({
 
 export const Diagnostics = () => {
   const [filter, setFilter] = useState("all");
+  const [paused, setPaused] = useState(null);
   useEffect(() => { deviceList.forEach(({ id }) => requestInfo(id)); }, []);
   const update = async (id, name) => {
     if (await askConfirm(`Update ${name}'s device?`, "It will download the latest release and restart, which takes a few minutes.", "Update"))
       updateDevice(id);
   };
-  const entries = wireLog.value.filter((e) => filter === "all" || e.device === filter).slice().reverse();
+  const source = paused ?? wireLog.value;
+  const entries = source.filter((e) => filter === "all" || e.device === filter).slice().reverse();
   const copy = async () => {
     await navigator.clipboard.writeText(JSON.stringify(report(), null, 2));
     toast("Copied diagnostics", "success");
+  };
+  const copyText = async (text, what) => {
+    await navigator.clipboard.writeText(text);
+    toast(`Copied ${what}`, "success");
   };
   const download = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(report(), null, 2)], { type: "application/json" }));
@@ -106,7 +112,14 @@ export const Diagnostics = () => {
                 ))}
               </div>
               <Calibration id={id} name={name} info={d.info} />
-              {d.deviceLogs && <pre class="log" aria-label={`${name} device log`}>{d.deviceLogs.join("\n") || "(empty)"}</pre>}
+              {d.deviceLogs && (
+                <>
+                  <button class="btn small" onClick={() => copyText(d.deviceLogs.join("\n"), "device log")}>
+                    <Icon name="copy" size={14} /> Copy log
+                  </button>
+                  <pre class="log" aria-label={`${name} device log`}>{d.deviceLogs.join("\n") || "(empty)"}</pre>
+                </>
+              )}
             </section>
           );
         })}
@@ -120,6 +133,10 @@ export const Diagnostics = () => {
               <option value="all">All</option>
               {deviceList.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
+            <button class="btn small" aria-pressed={paused !== null}
+              onClick={() => setPaused(paused ? null : wireLog.value.slice())}>
+              {paused ? "Resume" : "Pause"}
+            </button>
             <button class="btn small" onClick={copy}><Icon name="copy" size={14} /> Copy</button>
             <button class="btn small" onClick={download}><Icon name="download" size={14} /> Download</button>
             <button class="btn small" onClick={clearWireLog}>Clear</button>
@@ -127,12 +144,18 @@ export const Diagnostics = () => {
         </div>
         <ol class="wire" tabIndex={0} aria-label="Message log">
           {entries.length === 0 && <li class="muted">Nothing yet.</li>}
-          {entries.map((e, i) => (
-            <li key={i} class={e.direction}>
+          {entries.map((e) => (
+            <li key={`${e.at}-${e.direction}-${e.device}-${summary(e.message).length}`} class={e.direction}>
               <time>{time(e.at)}</time>
               <b>{e.direction === "out" ? "→" : e.direction === "in" ? "←" : "!"}</b>
               <span class="who">{e.device}</span>
-              <code>{summary(e.message)}</code>
+              <details>
+                <summary><code>{summary(e.message)}</code></summary>
+                <button class="btn small" onClick={() => copyText(JSON.stringify(e.message, null, 2), "message")}>
+                  <Icon name="copy" size={14} /> Copy
+                </button>
+                <pre class="log">{JSON.stringify(e.message, null, 2)}</pre>
+              </details>
             </li>
           ))}
         </ol>

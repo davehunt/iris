@@ -169,6 +169,8 @@ emoji-picker { width: 100%; height: 340px; margin-top: 10px; --background: var(-
 .wire li { display: grid; grid-template-columns: 70px 16px 90px 1fr; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--border); }
 .wire .error b, .wire .error code { color: var(--danger); }
 .wire code { overflow-wrap: anywhere; }
+.wire summary { cursor: pointer; }
+.wire details .log { margin: 6px 0; user-select: text; }
 
 @media (max-width: 560px) {
   .hide-narrow { display: none; }
