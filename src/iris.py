@@ -405,6 +405,63 @@ def run_thanksgiving(stop_event, harvest=None):
     )
 
 
+BOOT_BRIGHTNESS = 0.1
+BOOT_FRAME_DELAY = 0.04
+BOOT_TIMEOUT = 30
+BOOT_BLUE = (0, 60, 255)
+BOOT_GREEN = (0, 255, 40)
+BOOT_RED = (255, 0, 0)
+# (colour, seconds per pulse, number of pulses) for each outcome.
+BOOT_PULSES = {
+    "connecting": (BOOT_BLUE, 1.2, None),
+    "connected": (BOOT_GREEN, 0.5, 2),
+    "failed": (BOOT_RED, 0.35, 3),
+}
+boot_state = "booting"
+
+
+def report_boot(state):
+    """Advance booting -> connecting -> connected/failed; later changes are ignored."""
+    global boot_state
+    if boot_state == "booting" or (boot_state == "connecting" and state != "connecting"):
+        boot_state = state
+
+
+def boot_pulse_frame(t, state="connecting"):
+    """All LEDs breathe together in the state's colour; each pulse starts and ends dark."""
+    colour, period, count = BOOT_PULSES[state]
+    if count is not None and t >= period * count:
+        level = 0
+    else:
+        level = (1 - math.cos(math.tau * t / period)) / 2
+    return [[*colour, round(BOOT_BRIGHTNESS * level, 3)] for _ in range(8)]
+
+
+def run_boot(stop_event):
+    def play(state, start):
+        _, period, count = BOOT_PULSES[state]
+        while (elapsed := effect_clock() - start) < period * count:
+            show_frame(boot_pulse_frame(elapsed, state))
+            if stop_event.wait(BOOT_FRAME_DELAY):
+                return False
+        return True
+
+    start = effect_clock()
+    period = BOOT_PULSES["connecting"][1]
+    while effect_clock() - start < BOOT_TIMEOUT:
+        elapsed = effect_clock() - start
+        # Finish the current blue pulse so it always ends dark before the outcome.
+        if boot_state in ("connected", "failed") and elapsed >= period and elapsed % period < BOOT_FRAME_DELAY:
+            break
+        show_frame(boot_pulse_frame(elapsed))
+        if stop_event.wait(BOOT_FRAME_DELAY):
+            return
+    state = boot_state if boot_state == "connected" else "failed"
+    if play(state, effect_clock()):
+        show_frame([[0, 0, 0, 0]] * 8)
+        send_pixels()
+
+
 def _hash(n):
     """Integer hash in [0, 1); mirrors hash() in effects.js so frames match exactly."""
     x = ((n & 0xFFFFFFFF) ^ 0x9E3779B9) * 0x85EBCA6B & 0xFFFFFFFF
@@ -1134,16 +1191,19 @@ class MySubscribeCallback(SubscribeCallback):
         if status.category == PNStatusCategory.PNUnexpectedDisconnectCategory:
             logging.warn("Disconnected")
             buttonshim.set_pixel(255, 255, 0)
+            report_boot("failed")
             time.sleep(5)
             connect()
         elif status.category == PNStatusCategory.PNConnectedCategory:
             logging.info("Connected")
             buttonshim.set_pixel(0, 255, 0)
+            report_boot("connected")
             send_pixels()
             send_presets()
         elif status.category == PNStatusCategory.PNDecryptionErrorCategory:
             logging.error("Error")
             buttonshim.set_pixel(255, 0, 0)
+            report_boot("failed")
             time.sleep(5)
             connect()
 
@@ -1194,6 +1254,7 @@ def connect():
     channel = f"{pnconfig.user_id}_control"
     if channel not in pubnub.get_subscribed_channels():
         buttonshim.set_pixel(0, 0, 255)
+        report_boot("connecting")
         pubnub.subscribe().channels(channel).with_presence().execute()
 
 
@@ -1201,4 +1262,5 @@ pm = PresetsManager()
 if pm.calibration:
     CALIBRATION[:] = [pm.calibration[c] for c in CHANNELS]
 pubnub.add_listener(MySubscribeCallback())
+start_effect(run_boot)
 connect()
