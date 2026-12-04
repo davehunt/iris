@@ -1262,8 +1262,21 @@ def send_info():
     publish_message({"info": device_info()})
 
 
+def recent_log_lines(limit=100, line_chars=300, payload_chars=24000):
+    """Newest log lines trimmed to fit a PubNub message (32 KiB), since some lines embed whole payloads."""
+    lines = []
+    total = 0
+    for line in reversed(list(recent_logs.lines)[-limit:]):
+        line = line if len(line) <= line_chars else line[:line_chars] + "…"
+        total += len(line) + 4
+        if total > payload_chars:
+            break
+        lines.append(line)
+    return lines[::-1]
+
+
 def send_logs():
-    publish_message({"logs": list(recent_logs.lines)[-100:], "info": device_info()})
+    publish_message({"logs": recent_log_lines(), "info": device_info()})
 
 
 def start_update():
