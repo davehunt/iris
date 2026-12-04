@@ -127,6 +127,18 @@ browser-only preview and interruptible device playback. From US Thanksgiving
 shortcut appears on each device card based on the browser's local date.
 The shortcut does not start the effect automatically.
 
+## Word game effects
+
+The year-round **🟩 Wordle**, **🐝 Spelling Bee**, **🟦 Connections** and
+**🧩 Mini** special presets are original colour homages to the NYT games.
+Wordle plays a real four-letter game across two-LED tiles: it starts dark, each
+guess flips gray, yellow or green, greens stay, and yellows are tried in new spots
+until the word is solved. Spelling Bee chases a honey-yellow ripple along
+the hive with dark gaps and a bright pangram sweep. Connections reveals four
+colour pairs in a different order each game. Mini (the crossword) keeps two black squares
+dark while a blue cursor fills in the rest, then flashes gold when solved. Each
+runs for 60 seconds, fades in and out, and ends with the LEDs off.
+
 ## Firefox orbit
 
 The year-round **🦊 Firefox** special preset is an original colour and
