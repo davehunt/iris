@@ -824,8 +824,8 @@ class Wordle(ChristmasEffect):
     round_length = 3.5
     rounds = 6
     cycle_length = 26.0
-    # Empty, gray, yellow and green tiles.
-    colours = [[0, 0, 0, 0], [70, 72, 76, 0.06], [201, 180, 88, 0.2], [106, 170, 100, 0.2]]
+    # Empty and gray tiles are both off, then yellow and green.
+    colours = [[0, 0, 0, 0], [0, 0, 0, 0], [251, 211, 0, 0.2], [0, 220, 60, 0.2]]
 
     def game(self, cycle):
         """Feedback per guess (0 gray, 1 yellow, 2 green) for a hard-mode game on 8 letters."""
