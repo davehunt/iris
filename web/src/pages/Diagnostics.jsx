@@ -58,6 +58,10 @@ export const Diagnostics = () => {
     await navigator.clipboard.writeText(JSON.stringify(report(), null, 2));
     toast("Copied diagnostics", "success");
   };
+  const copyText = async (text, what) => {
+    await navigator.clipboard.writeText(text);
+    toast(`Copied ${what}`, "success");
+  };
   const download = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(report(), null, 2)], { type: "application/json" }));
     Object.assign(document.createElement("a"), { href: url, download: "iris-diagnostics.json" }).click();
@@ -108,7 +112,14 @@ export const Diagnostics = () => {
                 ))}
               </div>
               <Calibration id={id} name={name} info={d.info} />
-              {d.deviceLogs && <pre class="log" aria-label={`${name} device log`}>{d.deviceLogs.join("\n") || "(empty)"}</pre>}
+              {d.deviceLogs && (
+                <>
+                  <button class="btn small" onClick={() => copyText(d.deviceLogs.join("\n"), "device log")}>
+                    <Icon name="copy" size={14} /> Copy log
+                  </button>
+                  <pre class="log" aria-label={`${name} device log`}>{d.deviceLogs.join("\n") || "(empty)"}</pre>
+                </>
+              )}
             </section>
           );
         })}
@@ -140,6 +151,9 @@ export const Diagnostics = () => {
               <span class="who">{e.device}</span>
               <details>
                 <summary><code>{summary(e.message)}</code></summary>
+                <button class="btn small" onClick={() => copyText(JSON.stringify(e.message, null, 2), "message")}>
+                  <Icon name="copy" size={14} /> Copy
+                </button>
                 <pre class="log">{JSON.stringify(e.message, null, 2)}</pre>
               </details>
             </li>
