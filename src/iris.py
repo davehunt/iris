@@ -821,9 +821,9 @@ class Gratitude(ChristmasEffect):
 class Wordle(ChristmasEffect):
     """A real four-letter Wordle game played out across two-LED tiles, then a new word."""
 
-    round_length = 3.5
+    round_length = 6.0
     rounds = 6
-    cycle_length = 26.0
+    cycle_length = 42.0
     # Empty and gray tiles are both off, then yellow and green.
     colours = [[0, 0, 0, 0], [0, 0, 0, 0], [255, 204, 0, 0.2], [64, 106, 60, 0.2]]
 
@@ -873,24 +873,24 @@ class Wordle(ChristmasEffect):
         slot = i // 2
         before = rows[r - 1][slot] + 1 if r else 0
         after = rows[r][slot] + 1
-        flip = _clamp((local - r * self.round_length - slot * 0.3) / 0.5)
+        flip = _clamp((local - r * self.round_length - slot * 0.5) / 1.0)
         if before == after:
             pixel = self.colours[after]
         elif flip < 0.5:
             pixel = _mix(self.colours[before], self.colours[0], _smooth(flip * 2))
         else:
             pixel = _mix(self.colours[0], self.colours[after], _smooth(flip * 2 - 1))
-        return _mix(pixel, self.colours[0], _smooth(_clamp((local - 24) / 2)))
+        return _mix(pixel, self.colours[0], _smooth(_clamp((local - 40) / 2)))
 
 
 class SpellingBee(ChristmasEffect):
     """A honey-yellow ripple chasing along the hive with dark gaps, and a pangram sweep."""
 
     def led(self, i, t):
-        wave = (1 + math.sin(t * 1.2 - i * 0.8)) / 2
+        wave = (1 + math.sin(t * 1.8 - i * 0.8)) / 2
         centre = 0.08 if i in (3, 4) else 0
         on = _smooth(_clamp((wave - 0.4) / 0.4))
-        pixel = _mix([0, 0, 0, 0], [247, 218, 33, 0.12 + centre], on)
+        pixel = _mix([0, 0, 0, 0], [255, 204, 0, 0.2 + centre], on)
         sweep = math.exp(-((i - ((t % 10) * 4 - 2)) ** 2) / 0.8)
         return _mix(pixel, [255, 250, 200, 0.3], sweep)
 
@@ -923,7 +923,7 @@ class Mini(ChristmasEffect):
     step = 1.3
     empty = [70, 70, 80, 0.05]
     filled = [235, 235, 240, 0.18]
-    blue = [60, 120, 255, 0.25]
+    blue = [10, 37, 255, 0.25]
     black = [0, 0, 0, 0]
 
     def led(self, i, t):

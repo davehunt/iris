@@ -377,29 +377,29 @@ const wordleGame = (cycle) => {
     return rows;
 };
 const wordleFrame = (t) => {
-    const cycle = Math.floor(t / 26);
-    const local = t - cycle * 26;
-    const r = Math.min(Math.floor(local / 3.5), 5);
+    const cycle = Math.floor(t / 42);
+    const local = t - cycle * 42;
+    const r = Math.min(Math.floor(local / 6), 5);
     const rows = wordleGame(cycle);
     return Array.from({ length: 8 }, (_, i) => {
         const slot = Math.floor(i / 2);
         const before = r ? rows[r - 1][slot] + 1 : 0;
         const after = rows[r][slot] + 1;
-        const flip = clamp((local - r * 3.5 - slot * 0.3) / 0.5);
+        const flip = clamp((local - r * 6 - slot * 0.5) / 1);
         let pixel;
         if (before === after) pixel = WORDLE_COLOURS[after];
         else if (flip < 0.5) pixel = mix(WORDLE_COLOURS[before], WORDLE_COLOURS[0], smooth(flip * 2));
         else pixel = mix(WORDLE_COLOURS[0], WORDLE_COLOURS[after], smooth(flip * 2 - 1));
         return christmasPixel(
-            mix(pixel, WORDLE_COLOURS[0], smooth(clamp((local - 24) / 2))), christmasFade(t));
+            mix(pixel, WORDLE_COLOURS[0], smooth(clamp((local - 40) / 2))), christmasFade(t));
     });
 };
 
 const spellingBeeFrame = (t) => Array.from({ length: 8 }, (_, i) => {
-    const wave = (1 + Math.sin(t * 1.2 - i * 0.8)) / 2;
+    const wave = (1 + Math.sin(t * 1.8 - i * 0.8)) / 2;
     const centre = i === 3 || i === 4 ? 0.08 : 0;
     const on = smooth(clamp((wave - 0.4) / 0.4));
-    const pixel = mix([0, 0, 0, 0], [247, 218, 33, 0.12 + centre], on);
+    const pixel = mix([0, 0, 0, 0], [255, 204, 0, 0.2 + centre], on);
     const sweep = Math.exp(-((i - (mod(t, 10) * 4 - 2)) ** 2) / 0.8);
     return christmasPixel(mix(pixel, [255, 250, 200, 0.3], sweep), christmasFade(t));
 });
@@ -434,7 +434,7 @@ const miniFrame = (t) => {
         const typed = 1 + (k + 1) * 1.3;
         let pixel = mix([70, 70, 80, 0.05], [235, 235, 240, 0.18], smooth(clamp((local - typed) / 0.3)));
         const cursor = smooth(clamp((local - 1 - k * 1.3) / 0.2));
-        pixel = mix(pixel, [60, 120, 255, 0.25], cursor * (1 - smooth(clamp((local - typed) / 0.2))));
+        pixel = mix(pixel, [10, 37, 255, 0.25], cursor * (1 - smooth(clamp((local - typed) / 0.2))));
         const done = 1 + whites.length * 1.3;
         const gold = Math.exp(-((local - done - i * 0.15 - 0.4) ** 2) / 0.15);
         pixel = mix(pixel, [255, 200, 50, 0.3], gold);
