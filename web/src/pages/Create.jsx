@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Icon } from "../components/Icon.jsx";
-import { GAME_COLOURS, blankPixels, fromHex, ledStyle, offFrame, toHex } from "../pixels.js";
+import { blankPixels, fromHex, ledStyle, offFrame, toHex } from "../pixels.js";
 import { formatPresetName, isEmoji, validatePresetForm } from "../emoji.js";
 import { EmojiPicker } from "../components/EmojiPicker.jsx";
 import { deviceList, devices, me, nameOf, savePreset, send, target, toast } from "../store.js";
@@ -105,7 +105,7 @@ export const Create = () => {
             <span>Colour</span>
             <div class="swatches">
               <datalist id="create-palette">
-                {[...SWATCHES, ...GAME_COLOURS].map((hex) => <option key={hex} value={hex} />)}
+                {SWATCHES.map((hex) => <option key={hex} value={hex} />)}
               </datalist>
               <input type="color" aria-label="Custom colour" list="create-palette" value={toHex(current)}
                 onInput={(e) => { const rgb = fromHex(e.currentTarget.value); edit((p) => [...rgb, p[3]]); }} />

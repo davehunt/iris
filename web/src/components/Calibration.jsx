@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { GAME_COLOURS, fromHex, toHex } from "../pixels.js";
+import { fromHex, toHex } from "../pixels.js";
 import { send, setCalibration, toast } from "../store.js";
 
 const CHANNELS = ["red", "green", "blue"];
@@ -87,7 +87,7 @@ export const Calibration = ({ id, name, info }) => {
       </div>
       <div class="actions" role="group" aria-label={`${name} custom colour`}>
         <datalist id={`${id}-palette`}>
-          {[...SWATCHES.map(({ rgb }) => toHex(rgb)), ...GAME_COLOURS].map((hex) => <option key={hex} value={hex} />)}
+          {SWATCHES.map(({ rgb }) => toHex(rgb)).map((hex) => <option key={hex} value={hex} />)}
         </datalist>
         <input type="color" list={`${id}-palette`} aria-label={`${name} custom test colour`} value={/^#[0-9a-f]{6}$/i.test(custom) ? toHex(fromHex(custom)) : "#000000"}
           onInput={(e) => pick(e.currentTarget.value)} />

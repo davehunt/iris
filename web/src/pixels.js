@@ -24,6 +24,3 @@ export const ledStyle = (pixel) => {
 
 export const DEFAULT_LED = [255, 120, 40, 0.1];
 export const blankPixels = () => Array.from({ length: 8 }, () => [...DEFAULT_LED]);
-
-// Suggested colours for the browser's colour picker (shown as a palette where supported).
-export const GAME_COLOURS = ["#ffcc00", "#406a3c", "#0a25ff", "#79399b"];
