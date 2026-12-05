@@ -131,9 +131,11 @@ The shortcut does not start the effect automatically.
 
 The year-round **🟩 Wordle**, **🐝 Spelling Bee**, **🟦 Connections** and
 **🧩 Mini** special presets are original colour homages to the NYT games.
-Wordle plays a real four-letter game across two-LED tiles: it starts dark, each
-guess flips yellow, green or off, greens stay, and yellows are tried in new spots
-until the word is solved. Spelling Bee chases a honey-yellow ripple along
+Wordle plays a real four-letter game across two-LED tiles using real words: it
+starts dark, each guess flips yellow, green or off, and every guess fits the
+earlier feedback until the word is solved, when the tiles glint gold. Each guess
+and the solved word are written to the log, and a new game follows within 17
+seconds. Spelling Bee chases a honey-yellow ripple along
 the hive with dark gaps and a bright pangram sweep. Connections reveals four
 colour pairs in a different order each game. Mini (the crossword) keeps two black squares
 dark while a blue cursor fills in the rest, then flashes gold when solved. Each
