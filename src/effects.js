@@ -341,59 +341,82 @@ const gratitudeFrame = (t) => Array.from({ length: 8 }, (_, i) => {
     return christmasPixel(mix([0, 0, 0, 0], [255, 170, 60, 0.12 + 0.06 * breath], lit), christmasFade(t));
 });
 
+const WORDLE_WORDS = (
+    "able acid aged also area army away baby back ball band bank base bath bear beat " +
+    "bell belt bird blue boat body bone book born both bowl calm came camp card care " +
+    "cast cave city clay club coal coat cold cook cool corn cost crew dark data date " +
+    "dawn dear deep desk dirt dish door down draw drop duck dust each earn east easy " +
+    "edge face fact fair fall farm fast fear feel fill film find fire fish five flag " +
+    "flat flow food foot form four free from fuel full game gift girl glad goal gold " +
+    "good grow hair half hall hand hard harm hate heat help herb hill hold home hope " +
+    "hour huge idea iron join jump keep kind king lake lamp land last late lead leaf " +
+    "left life lift lime line list live lock long look loud love luck made mail main " +
+    "make many mark meal mean milk mind mint moon more most move much name near neck " +
+    "news nice nine none nose note once only open pack page pain pair park part past " +
+    "path pick pink plan play pond pool poor port rain rate read real rest rice rich " +
+    "ride ring rise road rock roof room root rose sale salt sand seed seem sell ship " +
+    "shop show sick side sing size skin slow snow soft soil some song soon sort soul " +
+    "star stay step stop such sure swim take talk tall team tell tent test than that " +
+    "them then they thin this time tiny told tone tool town tree trip true tune turn " +
+    "twin unit upon used very view wait wake walk wall want warm wash wave weak wear " +
+    "week well west what when whom wide wife wild will wind wine wing wise wish with " +
+    "wood word work yard year your zero zone").split(" ");
 const WORDLE_COLOURS = [
     [0, 0, 0, 0], [0, 0, 0, 0], [255, 204, 0, 0.2], [0, 143, 0, 0.2]];
-// A real four-letter hard-mode game on 8 letters; keep in step with Wordle.game in iris.py.
-const wordleGame = (cycle) => {
-    const roll = (n) => hash(cycle * 1000 + n);
-    const secret = [0, 1, 2, 3, 4, 5, 6, 7].sort((a, b) => roll(a) - roll(b)).slice(0, 4);
-    const greens = new Map(), yellows = new Map(), grays = new Set(), rows = [];
-    for (let r = 0; r < 6; r++) {
-        let guess;
-        if (r === 5) {
-            guess = [...secret];
-        } else {
-            guess = [0, 1, 2, 3].map((p) => (greens.has(p) ? greens.get(p) : null));
-            const free = [0, 1, 2, 3].filter((p) => guess[p] === null);
-            for (const letter of [...yellows.keys()].sort((a, b) => a - b)) {
-                let options = free.filter((p) => !yellows.get(letter).has(p));
-                if (!options.length) options = [...free];
-                const p = options[Math.floor(roll(100 + r * 10 + letter) * options.length)];
-                guess[p] = letter;
-                free.splice(free.indexOf(p), 1);
-            }
-            const pool = [0, 1, 2, 3, 4, 5, 6, 7]
-                .filter((n) => !grays.has(n) && !guess.includes(n))
-                .sort((a, b) => roll(200 + r * 10 + a) - roll(200 + r * 10 + b));
-            for (const p of free) guess[p] = pool.shift();
+const WORDLE_SOLVED = [255, 255, 200, 0.3];
+const wordleFeedback = (guess, answer) => {
+    const row = [0, 1, 2, 3].map((p) => (guess[p] === answer[p] ? 2 : 0));
+    const spare = {};
+    for (let p = 0; p < 4; p++) if (row[p] !== 2) spare[answer[p]] = (spare[answer[p]] || 0) + 1;
+    for (let p = 0; p < 4; p++) {
+        if (row[p] === 0 && spare[guess[p]] > 0) {
+            row[p] = 1;
+            spare[guess[p]]--;
         }
-        const row = guess.map((l, p) => (secret[p] === l ? 2 : secret.includes(l) ? 1 : 0));
-        guess.forEach((l, p) => {
-            if (row[p] === 2) greens.set(p, l);
-            else if (row[p] === 1) yellows.set(l, (yellows.get(l) || new Set()).add(p));
-            else grays.add(l);
-        });
-        for (const l of greens.values()) yellows.delete(l);
-        rows.push(row);
     }
+    return row;
+};
+// A real four-letter hard-mode game; keep in step with Wordle.play in iris.py.
+let wordleCache = { cycle: null, rows: null };
+const wordleGame = (cycle) => {
+    if (wordleCache.cycle === cycle) return wordleCache.rows;
+    const roll = (n) => hash(cycle * 1000 + n);
+    const secret = WORDLE_WORDS[Math.floor(roll(0) * WORDLE_WORDS.length)];
+    const guesses = [], rows = [];
+    for (;;) {
+        const fits = WORDLE_WORDS.filter((w) => w !== secret && guesses.every(
+            (g, k) => wordleFeedback(g, w).join() === rows[k].join()));
+        const guess = guesses.length === 5 || !fits.length
+            ? secret : fits[Math.floor(roll(100 + guesses.length) * fits.length)];
+        guesses.push(guess);
+        rows.push(wordleFeedback(guess, secret));
+        if (guess === secret) break;
+    }
+    wordleCache = { cycle, rows };
     return rows;
 };
 const wordleFrame = (t) => {
-    const cycle = Math.floor(t / 26);
-    const local = t - cycle * 26;
-    const r = Math.min(Math.floor(local / 3.5), 5);
+    const cycle = Math.floor(t / 17);
+    const local = t - cycle * 17;
     const rows = wordleGame(cycle);
+    const r = Math.min(Math.floor(local / 2.2), rows.length - 1);
+    const celebrate = local - ((rows.length - 1) * 2.2 + 1.6);
     return Array.from({ length: 8 }, (_, i) => {
         const slot = Math.floor(i / 2);
         const before = r ? rows[r - 1][slot] + 1 : 0;
         const after = rows[r][slot] + 1;
-        const flip = clamp((local - r * 3.5 - slot * 0.3) / 0.5);
+        const flip = clamp((local - r * 2.2 - slot * 0.3) / 0.5);
         let pixel;
         if (before === after) pixel = WORDLE_COLOURS[after];
         else if (flip < 0.5) pixel = mix(WORDLE_COLOURS[before], WORDLE_COLOURS[0], smooth(flip * 2));
         else pixel = mix(WORDLE_COLOURS[0], WORDLE_COLOURS[after], smooth(flip * 2 - 1));
+        if (celebrate > 0) {
+            const glint = Math.exp(-((i - mod(celebrate * 8, 12) + 2) ** 2) / 1.2);
+            const burst = 0.5 * Math.exp(-celebrate * 4);
+            pixel = mix(pixel, WORDLE_SOLVED, Math.max(glint * 0.8, burst));
+        }
         return christmasPixel(
-            mix(pixel, WORDLE_COLOURS[0], smooth(clamp((local - 24) / 2))), christmasFade(t));
+            mix(pixel, WORDLE_COLOURS[0], smooth(clamp((local - 16) / 1))), christmasFade(t));
     });
 };
 
