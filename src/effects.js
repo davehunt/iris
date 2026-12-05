@@ -16,11 +16,13 @@ const marqueeFrame = (pattern, t) => {
     });
 };
 
-const rainbowFrame = (seconds) => Array.from({ length: 8 }, (_, i) => {
-    const hue = ((Math.floor(seconds * 100) % 360) + i * 22.5) % 360 / 60;
+const rainbowFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    const hue = mod(t * 40 + i * 45, 360) / 60;
     const x = 1 - Math.abs(hue % 2 - 1);
     const sectors = [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x]];
-    return [...sectors[Math.floor(hue)].map(c => Math.floor(c * 255)), 0.1];
+    return christmasPixel(
+        [...sectors[Math.floor(hue)].map(c => c * 255), 0.15 + 0.04 * Math.sin(t * 1.5 - i * 0.4)],
+        christmasFade(t, 30));
 });
 
 const firefoxFrame = (t) => {
@@ -490,7 +492,7 @@ const thanksgivingShuffle = (seed) => shuffle([
 
 const SPECIAL_PRESETS = [
     { id: "rainbow", emoji: "🌈", name: "Rainbow", duration: 30,
-        create: (epoch = 0) => (t) => rainbowFrame(epoch + t) },
+        create: () => rainbowFrame },
     { id: "valentines", emoji: "💝", name: "Chase", duration: 60,
         create: () => chaseFrame },
     { id: "heartbeat", emoji: "❤️", name: "Heartbeat", duration: 60,

@@ -1,5 +1,4 @@
 import collections
-import colorsys
 import configparser
 import json
 import logging
@@ -249,8 +248,6 @@ def press_button(button):
     elif button == buttonshim.NAMES[buttonshim.BUTTON_E]:
         global button_was_held
         button_was_held = False
-    elif button == "rainbow":
-        rainbow()
     elif button == "firefox":
         start_effect(run_firefox)
     elif button == "thanksgiving":
@@ -818,6 +815,18 @@ class Gratitude(ChristmasEffect):
         return _mix([0, 0, 0, 0], [255, 170, 60, 0.12 + 0.06 * breath], lit)
 
 
+class Rainbow(ChristmasEffect):
+    """The full spectrum wrapped around the eight LEDs, turning slowly and breathing."""
+
+    duration = 30.0
+
+    def led(self, i, t):
+        hue = ((t * 40 + i * 45) % 360) / 60
+        x = 1 - abs(hue % 2 - 1)
+        r, g, b = [[1, x, 0], [x, 1, 0], [0, 1, x], [0, x, 1], [x, 0, 1], [1, 0, x]][math.floor(hue)]
+        return [r * 255, g * 255, b * 255, 0.15 + 0.04 * math.sin(t * 1.5 - i * 0.4)]
+
+
 class Wordle(ChristmasEffect):
     """A real four-letter Wordle game played out across two-LED tiles, then a new word."""
 
@@ -1109,6 +1118,7 @@ def _runner(cls):
 
 
 CHRISTMAS_EFFECTS = {
+    "rainbow": _runner(Rainbow),
     "diya_lights": _runner(DiyaLights),
     "rangoli": _runner(Rangoli),
     "bursts": _runner(Bursts),
@@ -1180,26 +1190,6 @@ def beam(color):
             direction = abs(direction)
 
         blinkt.set_pixel(bright_pixel, *color)
-        blinkt.show()
-        send_pixels()
-        time.sleep(0.05)
-    clear()
-
-
-def rainbow():
-    spacing = 360.0 / 16.0
-    hue = 0
-
-    blinkt.set_brightness(0.1)
-    t_end = time.time() + 30
-    while time.time() < t_end:
-        hue = int(time.time() * 100) % 360
-        for x in range(blinkt.NUM_PIXELS):
-            offset = x * spacing
-            h = ((hue + offset) % 360) / 360.0
-            r, g, b = [int(c * 255) for c in colorsys.hsv_to_rgb(h, 1.0, 1.0)]
-            blinkt.set_pixel(x, r, g, b)
-
         blinkt.show()
         send_pixels()
         time.sleep(0.05)
