@@ -10,6 +10,7 @@ EFFECTS = {
     "SpellingBee": "spellingBeeFrame",
     "Connections": "connectionsFrame",
     "Mini": "miniFrame",
+    "Rainbow": "rainbowFrame",
 }
 
 
@@ -69,7 +70,7 @@ class WordGameEffectTests(unittest.TestCase):
 
     def test_buttons_start_and_clear_effects(self):
         self.app["CHRISTMAS_FRAME_DELAY"] = 10
-        for button in ("wordle", "spelling_bee", "connections", "mini"):
+        for button in ("wordle", "spelling_bee", "connections", "mini", "rainbow"):
             self.message(command="pressButton", button=button)
             thread = self.wait_until_running()
             self.message(command="clearPixels")
