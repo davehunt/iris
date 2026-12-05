@@ -377,21 +377,21 @@ const wordleGame = (cycle) => {
     return rows;
 };
 const wordleFrame = (t) => {
-    const cycle = Math.floor(t / 42);
-    const local = t - cycle * 42;
-    const r = Math.min(Math.floor(local / 6), 5);
+    const cycle = Math.floor(t / 26);
+    const local = t - cycle * 26;
+    const r = Math.min(Math.floor(local / 3.5), 5);
     const rows = wordleGame(cycle);
     return Array.from({ length: 8 }, (_, i) => {
         const slot = Math.floor(i / 2);
         const before = r ? rows[r - 1][slot] + 1 : 0;
         const after = rows[r][slot] + 1;
-        const flip = clamp((local - r * 6 - slot * 0.5) / 1);
+        const flip = clamp((local - r * 3.5 - slot * 0.3) / 0.5);
         let pixel;
         if (before === after) pixel = WORDLE_COLOURS[after];
         else if (flip < 0.5) pixel = mix(WORDLE_COLOURS[before], WORDLE_COLOURS[0], smooth(flip * 2));
         else pixel = mix(WORDLE_COLOURS[0], WORDLE_COLOURS[after], smooth(flip * 2 - 1));
         return christmasPixel(
-            mix(pixel, WORDLE_COLOURS[0], smooth(clamp((local - 40) / 2))), christmasFade(t));
+            mix(pixel, WORDLE_COLOURS[0], smooth(clamp((local - 24) / 2))), christmasFade(t));
     });
 };
 
