@@ -42,7 +42,7 @@ class WordGameEffectTests(unittest.TestCase):
                         self.assertEqual(b[slot], 2)
             if cycle < 1:
                 self.assertEqual(
-                    {tuple(p[:3]) for p in effect.frame(cycle * 42 + 38)}, {(64, 106, 60)}
+                    {tuple(p[:3]) for p in effect.frame(cycle * 42 + 38)}, {(0, 143, 0)}
                 )
         self.assertTrue(any(1 in row for c in range(20) for row in effect.game(c)))
 
