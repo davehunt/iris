@@ -129,6 +129,12 @@ const fairyLightsFrame = (t) => Array.from({ length: 8 }, (_, i) => {
         mix([255, 120, 20, 0.05], [255, 200, 90, 0.25], smooth(breath)), christmasFade(t));
 });
 
+const wreathFrame = (t) => Array.from({ length: 8 }, (_, i) => {
+    // A red and green wave rolling along the LEDs.
+    const wave = smooth((1 + Math.sin(t * 0.8 - i * 0.9)) / 2);
+    return christmasPixel(mix([0, 200, 30, 0.2], [255, 0, 0, 0.22], wave), christmasFade(t));
+});
+
 // Advent: one more of the eight candles per 3 days (Dec 1-3 is one, Dec 22-24 all eight).
 // On Christmas morning (Dec 25, and outside the season) all eight burn gold with sparkles.
 const adventDay = (date = new Date()) =>
@@ -503,7 +509,7 @@ const diwaliShuffle = (seed) => shuffle(
     [segment(rangoliFrame), segment(burstsFrame)], seed, diyaLights(45), diyaLights(45));
 const christmasShuffle = (seed) => shuffle([
     segment(candyCaneFrame), segment(treeFrame),
-    segment(snowfallFrame), segment(fairyLightsFrame)], seed);
+    segment(snowfallFrame), segment(fairyLightsFrame), segment(wreathFrame)], seed);
 const newYearShuffle = (seed) => shuffle([
     segment(fireworksFrame), segment(champagneFrame), segment(confettiFrame)], seed);
 const valentinesShuffle = (seed) => shuffle([
@@ -534,6 +540,8 @@ const SPECIAL_PRESETS = [
         create: () => snowfallFrame },
     { id: "fairy_lights", emoji: "✨", name: "Fairy lights", duration: 60,
         create: () => fairyLightsFrame },
+    { id: "wreath", emoji: "🎁", name: "Wreath", duration: 60,
+        create: () => wreathFrame },
     { id: "advent", emoji: "🕯️", name: "Advent", duration: 60, staysLit: true,
         create: () => {
             const day = adventDay(new Date());
