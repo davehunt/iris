@@ -32,6 +32,16 @@ class WordGameEffectTests(unittest.TestCase):
                 self.assertNotEqual(effect.frame(2), effect.frame(10))
                 self.assertTrue(all(p[3] == 0 for p in effect.frame(0)))
 
+    def test_wordle_logs_guesses_and_solution(self):
+        effect = self.app["Wordle"]()
+        guesses, _ = effect.play(0)
+        with self.assertLogs(level="INFO") as logs:
+            for k in range(len(guesses)):
+                effect.frame(k * effect.round_length + 0.1)
+        self.assertEqual(len(logs.output), len(guesses))
+        self.assertIn(guesses[-1].upper(), logs.output[-1])
+        self.assertIn("solved", logs.output[-1])
+
     def test_wordle_is_a_consistent_game_that_ends_all_green(self):
         effect = self.app["Wordle"]()
         for cycle in range(100):
@@ -41,10 +51,9 @@ class WordGameEffectTests(unittest.TestCase):
                 for slot in range(4):
                     if a[slot] == 2:
                         self.assertEqual(b[slot], 2)
-            if cycle < 2:
-                self.assertEqual(
-                    {tuple(p[:3]) for p in effect.frame(cycle * 26 + 22)}, {(0, 143, 0)}
-                )
+            guesses, _ = effect.play(cycle)
+            self.assertTrue(all(g in self.app["WORDLE_WORDS"] for g in guesses))
+            self.assertEqual(len(set(guesses)), len(guesses))
         self.assertTrue(any(1 in row for c in range(20) for row in effect.game(c)))
 
     def test_device_logs_fit_in_a_pubnub_message(self):

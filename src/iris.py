@@ -827,58 +827,109 @@ class Rainbow(ChristmasEffect):
         return [r * 255, g * 255, b * 255, 0.15 + 0.04 * math.sin(t * 1.5 - i * 0.4)]
 
 
+WORDLE_WORDS = (
+    "able acid aged also area army away baby back ball band bank base bath bear beat "
+    "bell belt bird blue boat body bone book born both bowl calm came camp card care "
+    "cast cave city clay club coal coat cold cook cool corn cost crew dark data date "
+    "dawn dear deep desk dirt dish door down draw drop duck dust each earn east easy "
+    "edge face fact fair fall farm fast fear feel fill film find fire fish five flag "
+    "flat flow food foot form four free from fuel full game gift girl glad goal gold "
+    "good grow hair half hall hand hard harm hate heat help herb hill hold home hope "
+    "hour huge idea iron join jump keep kind king lake lamp land last late lead leaf "
+    "left life lift lime line list live lock long look loud love luck made mail main "
+    "make many mark meal mean milk mind mint moon more most move much name near neck "
+    "news nice nine none nose note once only open pack page pain pair park part past "
+    "path pick pink plan play pond pool poor port rain rate read real rest rice rich "
+    "ride ring rise road rock roof room root rose sale salt sand seed seem sell ship "
+    "shop show sick side sing size skin slow snow soft soil some song soon sort soul "
+    "star stay step stop such sure swim take talk tall team tell tent test than that "
+    "them then they thin this time tiny told tone tool town tree trip true tune turn "
+    "twin unit upon used very view wait wake walk wall want warm wash wave weak wear "
+    "week well west what when whom wide wife wild will wind wine wing wise wish with "
+    "wood word work yard year your zero zone"
+).split()
+
+
+def wordle_feedback(guess, answer):
+    """Feedback for a guess (0 gray, 1 yellow, 2 green), counting repeated letters like Wordle."""
+    row = [2 if guess[p] == answer[p] else 0 for p in range(4)]
+    spare = collections.Counter(answer[p] for p in range(4) if row[p] != 2)
+    for p in range(4):
+        if row[p] == 0 and spare[guess[p]] > 0:
+            row[p] = 1
+            spare[guess[p]] -= 1
+    return row
+
+
 class Wordle(ChristmasEffect):
     """A real four-letter Wordle game played out across two-LED tiles, then a new word."""
 
-    round_length = 3.5
+    round_length = 2.2
     rounds = 6
-    cycle_length = 26.0
+    cycle_length = 17.0
+    fade_length = 1.0
     # Empty and gray tiles are both off, then yellow and green.
     colours = [[0, 0, 0, 0], [0, 0, 0, 0], [255, 204, 0, 0.2], [0, 143, 0, 0.2]]
+    solved = [255, 255, 200, 0.3]
+
+    def __init__(self):
+        self.games = {}
+        self.logged = None
+
+    def play(self, cycle):
+        """The (guesses, feedback rows) of a hard-mode game: every guess fits all earlier feedback."""
+        if cycle not in self.games:
+            def roll(n):
+                return _hash(cycle * 1000 + n)
+
+            secret = WORDLE_WORDS[math.floor(roll(0) * len(WORDLE_WORDS))]
+            guesses, rows = [], []
+            while True:
+                fits = [
+                    w for w in WORDLE_WORDS
+                    if w != secret
+                    and all(wordle_feedback(g, w) == row for g, row in zip(guesses, rows))
+                ]
+                if len(guesses) == self.rounds - 1 or not fits:
+                    guess = secret
+                else:
+                    guess = fits[math.floor(roll(100 + len(guesses)) * len(fits))]
+                guesses.append(guess)
+                rows.append(wordle_feedback(guess, secret))
+                if guess == secret:
+                    break
+            self.games = {cycle: (guesses, rows)}
+        return self.games[cycle]
 
     def game(self, cycle):
-        """Feedback per guess (0 gray, 1 yellow, 2 green) for a hard-mode game on 8 letters."""
+        return self.play(cycle)[1]
 
-        def roll(n):
-            return _hash(cycle * 1000 + n)
+    def log_progress(self, cycle, r, guesses, rows):
+        if self.logged == (cycle, r):
+            return
+        self.logged = (cycle, r)
+        marks = "".join("⬛🟨🟩"[v] for v in rows[r])
+        if r == len(guesses) - 1:
+            logging.info(
+                f"wordle: guess {r + 1}/{self.rounds} {guesses[r].upper()} {marks} "
+                f"solved {guesses[r].upper()} in {r + 1}"
+            )
+        else:
+            logging.info(f"wordle: guess {r + 1}/{self.rounds} {guesses[r].upper()} {marks}")
 
-        secret = sorted(range(8), key=lambda letter: roll(letter))[:4]
-        greens, yellows, grays, rows = {}, {}, set(), []
-        for r in range(self.rounds):
-            if r == self.rounds - 1:
-                guess = list(secret)
-            else:
-                guess = [greens.get(p) for p in range(4)]
-                free = [p for p in range(4) if guess[p] is None]
-                for letter in sorted(yellows):
-                    options = [p for p in free if p not in yellows[letter]] or free
-                    p = options[math.floor(roll(100 + r * 10 + letter) * len(options))]
-                    guess[p] = letter
-                    free.remove(p)
-                pool = sorted(
-                    (n for n in range(8) if n not in grays and n not in guess),
-                    key=lambda n: roll(200 + r * 10 + n),
-                )
-                for p in free:
-                    guess[p] = pool.pop(0)
-            row = [2 if secret[p] == guess[p] else 1 if guess[p] in secret else 0 for p in range(4)]
-            for p in range(4):
-                if row[p] == 2:
-                    greens[p] = guess[p]
-                elif row[p] == 1:
-                    yellows.setdefault(guess[p], set()).add(p)
-                else:
-                    grays.add(guess[p])
-            for letter in greens.values():
-                yellows.pop(letter, None)
-            rows.append(row)
-        return rows
+    def frame(self, t):
+        cycle = math.floor(t / self.cycle_length)
+        local = t - cycle * self.cycle_length
+        guesses, rows = self.play(cycle)
+        r = min(math.floor(local / self.round_length), len(rows) - 1)
+        self.log_progress(cycle, r, guesses, rows)
+        return super().frame(t)
 
     def led(self, i, t):
         cycle = math.floor(t / self.cycle_length)
         local = t - cycle * self.cycle_length
-        r = min(math.floor(local / self.round_length), self.rounds - 1)
         rows = self.game(cycle)
+        r = min(math.floor(local / self.round_length), len(rows) - 1)
         slot = i // 2
         before = rows[r - 1][slot] + 1 if r else 0
         after = rows[r][slot] + 1
@@ -889,7 +940,13 @@ class Wordle(ChristmasEffect):
             pixel = _mix(self.colours[before], self.colours[0], _smooth(flip * 2))
         else:
             pixel = _mix(self.colours[0], self.colours[after], _smooth(flip * 2 - 1))
-        return _mix(pixel, self.colours[0], _smooth(_clamp((local - 24) / 2)))
+        celebrate = local - ((len(rows) - 1) * self.round_length + 1.6)
+        if celebrate > 0:
+            glint = math.exp(-((i - (celebrate * 8) % 12 + 2) ** 2) / 1.2)
+            burst = 0.5 * math.exp(-celebrate * 4)
+            pixel = _mix(pixel, self.solved, max(glint * 0.8, burst))
+        fade = _smooth(_clamp((local - (self.cycle_length - self.fade_length)) / self.fade_length))
+        return _mix(pixel, self.colours[0], fade)
 
 
 class SpellingBee(ChristmasEffect):
