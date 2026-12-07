@@ -242,7 +242,9 @@ reads `config.ini`, writes `iris.log`, and stores custom presets in
 Build the site in `web/` (`npm ci && npm run build`) and publish `web/dist/` as
 static files, including the generated `config.js`.
 
-Pushes to the `release` branch that change `web/` or `src/effects.js` deploy automatically to a web
+Every push to `main` is fast-forwarded to `release` by
+[`promote-release.yml`](.github/workflows/promote-release.yml), which then starts the
+website deploy. Pushes to `release` deploy automatically to a web
 host over SSH (rsync) through [`deploy-web.yml`](.github/workflows/deploy-web.yml).
 One-time setup:
 
