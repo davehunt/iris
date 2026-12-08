@@ -33,9 +33,9 @@ const firefoxFrame = (t) => {
         let pixel = mix([18, 35, 160, 0.06], [85, 24, 185, 0.08], globe);
         // Circular lobes wrap the tail smoothly from LED 7 back to LED 0.
         for (const [offset, width, strength, colour] of [
-            [2.5, 1.6, 0.65, [240, 48, 12, 0.18]],
-            [1.25, 0.95, 0.85, [255, 106, 16, 0.24]],
-            [0, 0.65, 1, [255, 192, 52, 0.28]],
+            [2.5, 1.6, 0.65, [190, 28, 0, 0.18]],
+            [1.25, 0.95, 0.85, [255, 70, 0, 0.24]],
+            [0, 0.65, 1, [255, 150, 30, 0.28]],
         ]) {
             const angle = 2 * Math.PI * (i - head + offset) / 8;
             const lobe = Math.exp((Math.cos(angle) - 1) / (width * 2 * Math.PI / 8) ** 2);

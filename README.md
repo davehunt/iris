@@ -145,7 +145,7 @@ runs for 60 seconds, fades in and out, and ends with the LEDs off.
 ## Firefox orbit
 
 The year-round **🦊 Firefox** special preset is an original colour and
-motion homage, not a logo reproduction. A gold head, orange sweep and soft ember
+motion homage, not a logo reproduction. A warm amber head, #ff4600 orange sweep and soft ember
 tail flow around a deep blue/violet globe, wrapping the linear eight LEDs every
 six seconds. The 30-second animation fades in and out over 1.5 seconds and ends
 with the LEDs off. Frames update at 20 fps, with per-LED brightness below 0.3

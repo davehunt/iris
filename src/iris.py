@@ -315,9 +315,9 @@ class FirefoxOrbit:
             pixel = _mix([18, 35, 160, 0.06], [85, 24, 185, 0.08], globe)
             # Circular lobes wrap the tail smoothly from LED 7 back to LED 0.
             for offset, width, strength, colour in (
-                (2.5, 1.6, 0.65, [240, 48, 12, 0.18]),
-                (1.25, 0.95, 0.85, [255, 106, 16, 0.24]),
-                (0, 0.65, 1.0, [255, 192, 52, 0.28]),
+                (2.5, 1.6, 0.65, [190, 28, 0, 0.18]),
+                (1.25, 0.95, 0.85, [255, 70, 0, 0.24]),
+                (0, 0.65, 1.0, [255, 150, 30, 0.28]),
             ):
                 angle = math.tau * (i - head + offset) / self.num_pixels
                 lobe = math.exp(
