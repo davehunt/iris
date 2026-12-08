@@ -23,6 +23,7 @@ export const EVENTS = [
       { id: "tree", emoji: "🎄", label: "Tree", effect: "xmas_tree" },
       { id: "snowfall", emoji: "❄️", label: "Snowfall", effect: "snowfall" },
       { id: "fairy_lights", emoji: "✨", label: "Fairy lights", effect: "fairy_lights" },
+      { id: "wreath", emoji: "🎁", label: "Wreath", effect: "wreath" },
       { id: "advent", emoji: "🕯️", label: "Advent", effect: "advent" },
     ],
   },

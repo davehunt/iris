@@ -86,7 +86,7 @@ keep its frames and timing aligned with the device effects when changing them.
 
 ## Christmas
 
-The secret menu's **Christmas** event runs 1–26 December and has five slow
+The secret menu's **Christmas** event runs 1–26 December and has six slow
 animations, each 60 seconds with a short fade in and out:
 
 - **🍭 Candy cane**: red and white stripes drifting along the LEDs.
@@ -94,6 +94,7 @@ animations, each 60 seconds with a short fade in and out:
   baubles and a gold star on the last LED.
 - **❄️ Snowfall**: white flakes drifting over a dim blue night.
 - **✨ Fairy lights**: warm white lights breathing out of phase.
+- **🎁 Wreath**: a red and green wave rolling along the LEDs.
 - **🕯️ Advent**: all eight LEDs are candles, with one more lit every three
   days (1–3 December is one candle, 22–24 December is all eight). On Christmas
   morning (25 December), and whenever it is not December 1–26, they burn gold

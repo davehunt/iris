@@ -553,6 +553,14 @@ class FairyLights(ChristmasEffect):
         return _mix([255, 120, 20, 0.05], [255, 200, 90, 0.25], _smooth(breath))
 
 
+class Wreath(ChristmasEffect):
+    """A red and green wave rolling along the LEDs."""
+
+    def led(self, i, t):
+        wave = _smooth((1 + math.sin(t * 0.8 - i * 0.9)) / 2)
+        return _mix([0, 200, 30, 0.2], [255, 0, 0, 0.22], wave)
+
+
 def advent_day(now=None):
     """Dec 1-26 return the date; anything else counts as Christmas morning (25)."""
     now = now or time.localtime()
@@ -1103,7 +1111,7 @@ class DiwaliShuffle(Shuffle):
 
 class ChristmasShuffle(Shuffle):
     def __init__(self, seed=None):
-        super().__init__([CandyCane(), ChristmasTree(), Snowfall(), FairyLights()], seed)
+        super().__init__([CandyCane(), ChristmasTree(), Snowfall(), FairyLights(), Wreath()], seed)
 
 
 class NewYearShuffle(Shuffle):
@@ -1145,6 +1153,10 @@ def run_snowfall(stop_event, effect=None):
 
 def run_fairy_lights(stop_event, effect=None):
     run_christmas(stop_event, effect or FairyLights())
+
+
+def run_wreath(stop_event, effect=None):
+    run_christmas(stop_event, effect or Wreath())
 
 
 def run_advent(stop_event, effect=None):
@@ -1200,6 +1212,7 @@ CHRISTMAS_EFFECTS = {
     "xmas_tree": run_xmas_tree,
     "snowfall": run_snowfall,
     "fairy_lights": run_fairy_lights,
+    "wreath": run_wreath,
     "advent": run_advent,
     "fireworks": run_fireworks,
     "countdown": run_countdown,
